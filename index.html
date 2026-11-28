@@ -1081,7 +1081,7 @@ const STORAGE_KEY = 'setr_erp_state_v1';
    أول مرة ينقل الموقع بياناتك من main إلى main2 تلقائياً */
 const FIRESTORE_DOC = 'erp_state/main2';
 const LEGACY_FIRESTORE_DOC = 'erp_state/main';
-const BUILD_ID='b20261128e'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
+const BUILD_ID='b20261129a'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
 const DEVICE_ID = (()=>{ try{ let d = localStorage.getItem('str_device'); if(!d){ d = Math.random().toString(36).slice(2,7); localStorage.setItem('str_device', d); } return d; }catch(e){ return 'dev'; } })();
 let lastSeenRev = null;
 const hasCloudStorage = (typeof window.storage !== 'undefined' && window.storage !== null);
@@ -1092,7 +1092,7 @@ function defaultState(){
     expenses:[], tailors:[], tailorWork:[], tailorPayments:[],
     cutters:[], cutterWork:[], cutterPayments:[],
     hoodaris:[], hoodariWork:[], hoodariPayments:[],
-    models:[], sales:[], profitAdjustments:[], debts:[], debtPayments:[], customerDebts:[], customerDebtPayments:[],
+    models:[], sales:[], facExp:[], profitAdjustments:[], debts:[], debtPayments:[], customerDebts:[], customerDebtPayments:[],
     materials:[], materialMoves:[], saleSeq:0, returns:[],
     notes:[],
     pieceAdjust:{},
@@ -1141,7 +1141,7 @@ async function loadStateAsync(){
 let state = defaultState();
 
 /* ---- وقت تسجيل العمليات ---- */
-const TS_COLLS=['sales','expenses','debts','debtPayments','customerDebts','customerDebtPayments','materialMoves','returns'];
+const TS_COLLS=['sales','facExp','expenses','debts','debtPayments','customerDebts','customerDebtPayments','materialMoves','returns'];
 function saleNosAssign(){
   if(!state||!Array.isArray(state.sales)) return;
   let seq=num(state.saleSeq); const byOrder={};
@@ -1150,7 +1150,7 @@ function saleNosAssign(){
   todo.forEach(x=>{ if(x.orderId && byOrder[x.orderId]){ x.no=byOrder[x.orderId]; return; } x.no=++seq; if(x.orderId) byOrder[x.orderId]=x.no; });
   state.saleSeq=seq;
 }
-function tsMigrate(){ if(!state) return; if(!Array.isArray(state.materials)) state.materials=[]; if(!Array.isArray(state.materialMoves)) state.materialMoves=[]; if(!Array.isArray(state.returns)) state.returns=[]; try{ saleNosAssign(); }catch(e){} if(state._ts) return; TS_COLLS.forEach(k=>(state[k]||[]).forEach(r=>{ if(r && r.createdAt===undefined) r.createdAt=''; })); state._ts=true; }
+function tsMigrate(){ if(!state) return; if(!Array.isArray(state.facExp)) state.facExp=[]; if(!Array.isArray(state.materials)) state.materials=[]; if(!Array.isArray(state.materialMoves)) state.materialMoves=[]; if(!Array.isArray(state.returns)) state.returns=[]; try{ saleNosAssign(); }catch(e){} if(state._ts) return; TS_COLLS.forEach(k=>(state[k]||[]).forEach(r=>{ if(r && r.createdAt===undefined) r.createdAt=''; })); state._ts=true; }
 function tsStamp(){ try{ saleNosAssign(); }catch(e){} const now=new Date().toISOString(); TS_COLLS.forEach(k=>(state[k]||[]).forEach(r=>{ if(r && r.createdAt===undefined) r.createdAt=now; })); }
 function tmLabel(r){ if(!r||!r.createdAt) return ''; const d=new Date(r.createdAt); if(isNaN(d)) return ''; let h=d.getHours(), m=d.getMinutes(); const ap=h>=12?'م':'ص'; h=h%12||12; return h+':'+String(m).padStart(2,'0')+' '+ap; }
 function dtCell(r){ const t=tmLabel(r); return esc(r.date)+(t?`<div class="tm">🕐 ${t}</div>`:''); }
@@ -1642,6 +1642,7 @@ const PAGES = [
   {id:'sales', label:'المبيعات', icon:'📦'},
   {id:'models', label:'الموديلات', icon:'👗'},
   {id:'debtshub', label:'الديون', icon:'📒'},
+  {id:'facexp', label:'مصاريف المعمل', icon:'🏭'},
   {id:'workers', label:'عمال المعمل', icon:'👷'},
   {id:'notes', label:'الملاحظات', icon:'📝'},
   {id:'safety', label:'سجل الحركات', icon:'📋'},
@@ -1654,7 +1655,7 @@ try{ currentPage = localStorage.getItem('str_page') || 'partnership'; if(['dashb
 
 function buildNav(){
   const navList = document.getElementById('navList');
-  const MORE=['notes','safety','settings'];
+  const MORE=['facexp','notes','safety','settings'];
   let moreOpen=false; try{ moreOpen = localStorage.getItem('str_more')==='1'; }catch(e){}
   if(MORE.some(id=>isNavActive(id))) moreOpen=true;
   const li=(p,cls)=>`
@@ -1708,6 +1709,7 @@ function render(){
   if(currentPage==='dashboard') main.innerHTML = renderDashboard();
   else if(currentPage==='soldmodels') main.innerHTML = renderSoldModels();
   else if(currentPage==='expenses') main.innerHTML = renderExpenses();
+  else if(currentPage==='facexp') main.innerHTML = renderFacExp();
   else if(currentPage==='tailors') main.innerHTML = currentDetail ? renderTailorDetail(currentDetail) : workersTabs('tailors')+renderTailors();
   else if(currentPage==='cutters') main.innerHTML = currentDetail ? renderCutterDetail(currentDetail) : workersTabs('cutters')+renderCutters();
   else if(currentPage==='hoodaris') main.innerHTML = currentDetail ? renderHoodariDetail(currentDetail) : workersTabs('hoodaris')+renderHoodaris();
@@ -2168,6 +2170,57 @@ function openProductionMonthModal(){
 let expenseFilter = {month: thisMonth(), q:'', channel:'page', type:'ALL'};
 const EXPENSE_TYPES = ['إعلانات','توصيل','تغليف','تصوير ومحتوى','اشتراكات وبرامج','رواتب موظفين','أخرى'];
 
+/* ===== مصاريف المعمل — منعزلة تماماً: مجموعة facExp الخاصة، ولا تدخل بأرقام الصفحة ولا الشراكة ===== */
+const FAC_TYPES=['قماش','خياطة','قص','إيجار','كهرباء وماء','صيانة ماكنات','رواتب عمال','نقل','مستلزمات','أخرى'];
+let facF={month:thisMonth(),type:'ALL',q:''};
+function renderFacExp(){
+  const all=state.facExp||[], mo=facF.month, per=mo==='ALL'?'كل الفترات':monthLabelAr(mo);
+  const inP=(e,m)=>m==='ALL'||inMonth(e.date,m);
+  const base=all.filter(e=>inP(e,mo));
+  const byT={}; base.forEach(e=>{ byT[e.type]=(byT[e.type]||0)+num(e.amount); });
+  const types=Object.entries(byT).sort((a,b)=>b[1]-a[1]); window._facTypes=types.map(x=>x[0]);
+  const total=base.reduce((a,e)=>a+num(e.amount),0), prevT=mo==='ALL'?0:all.filter(e=>inP(e,ymAdd(mo,-1))).reduce((a,e)=>a+num(e.amount),0);
+  const ft=facF.type;
+  const list=base.filter(e=>ft==='ALL'||e.type===ft).filter(e=>!facF.q||((e.type||'')+' '+(e.notes||'')).toLowerCase().includes(facF.q.toLowerCase())).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const lsum=list.reduce((a,e)=>a+num(e.amount),0);
+  const days=[]; list.forEach(e=>{ const d=e.date||''; let g=days[days.length-1]; if(!g||g.d!==d){ g={d,items:[],sum:0}; days.push(g); } g.items.push(e); g.sum+=num(e.amount); });
+  const dl=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-IQ',{weekday:'long',day:'numeric',month:'long'}); }catch(_){ return d; } };
+  const legacy=(state.expenses||[]).filter(e=>(e.channel||'shop')==='shop'&&!(state.settings.facImported||{})[e.id]);
+  const hero=axHero({title:'مصاريف المعمل · '+per,btn:'<button type="button" onclick="openFacExpModal()">+ مصروف</button>',big:money(total),sub:base.length+' مصروف'+(prevT?' · '+deltaBadge(total,prevT,false)+' عن الشهر السابق':''),
+    parts:types.slice(0,4).map((t,i)=>({n:t[0],v:money(t[1]),s:total>0?Math.round(t[1]/total*100)+'%':'',click:`facF.type=window._facTypes[${i}];render()`}))});
+  return `<div class="page-head"><div><h1>مصاريف المعمل</h1><div class="desc">قسم منفصل تماماً — ما يدخل بأرقام الصفحة ولا الشراكة، مثل الديون.</div></div></div>
+  ${hero}
+  ${legacy.length?`<div class="ads-note" style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>لقيت <b>${legacy.length}</b> مصروف معمل قديم محفوظ بالنظام.</span><button class="btn sm primary" onclick="facImportLegacy()">نقلها لهذي الصفحة</button><span class="muted" style="font-size:12px">النقل ينسخها، والأصل يبقى محفوظ.</span></div>`:''}
+  <div class="toolbar" style="margin-top:14px"><div class="filters">
+    <div class="field-inline"><label>الشهر</label><select onchange="facF.month=this.value;render();">${monthOptionsList(mo)}<option value="ALL" ${mo==='ALL'?'selected':''}>كل الفترات</option></select></div>
+    <div class="field-inline"><label>النوع</label><select onchange="facF.type=this.value;render();"><option value="ALL">كل الأنواع</option>${types.map(t=>`<option value="${esc(t[0])}" ${ft===t[0]?'selected':''}>${esc(t[0])}</option>`).join('')}</select></div>
+    <div class="field-inline"><label>بحث</label><input type="text" class="search-box" id="fac_q" placeholder="نوع أو ملاحظة" value="${esc(facF.q)}" oninput="facF.q=this.value;render();var e=document.getElementById('fac_q');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}"></div></div>
+    <button class="btn sm" onclick="exportFacCSV()">⬇ تصدير Excel</button></div>
+  ${ft!=='ALL'||facF.q?`<div class="ads-note" style="background:var(--surface-2);color:var(--text-dim)">يعرض ${list.length} مصروف (${money(lsum)}) — <a href="#" onclick="facF.type='ALL';facF.q='';render();return false">إلغاء الفلتر</a></div>`:''}
+  <div style="margin-top:14px">${days.length?days.map(g=>`<div class="ax-day"><div class="ax-day-h"><span>${esc(dl(g.d))}</span><b>${money(g.sum)}</b></div><div class="ax-day-l">${g.items.map(e=>`<div class="ax-r"><div class="ax-r-n"><b>${esc(e.type)}</b>${e.notes?`<small>${esc(e.notes)}</small>`:''}</div><b class="ax-r-a">${money(e.amount)}</b><div class="ax-r-b"><button type="button" title="تعديل" onclick="openFacExpModal('${e.id}')">✏️</button><button type="button" title="حذف" onclick="deleteFacExp('${e.id}')">🗑</button></div></div>`).join('')}</div></div>`).join(''):'<div class="ax-empty">ما اكو مصاريف بهذي الفترة</div>'}</div>`;
+}
+function openFacExpModal(id){
+  const item=id?(state.facExp||[]).find(e=>e.id===id):null;
+  openModal({title:item?'تعديل مصروف معمل':'إضافة مصروف معمل',bodyHtml:`
+    <div class="form-row"><label>نوع المصروف</label><input type="text" id="fx_type" list="facTypesList" value="${esc(item?.type||'')}" placeholder="مثال: قماش"><datalist id="facTypesList">${FAC_TYPES.map(t=>`<option value="${t}">`).join('')}</datalist></div>
+    <div class="form-grid2"><div class="form-row"><label>المبلغ (د.ع)</label><input type="number" id="fx_amount" value="${item?.amount||''}"></div><div class="form-row"><label>التاريخ</label><input type="date" id="fx_date" value="${item?.date||todayISO()}"></div></div>
+    <div class="form-row"><label>ملاحظات</label><textarea id="fx_notes">${esc(item?.notes||'')}</textarea></div>`,
+  onSave(){ const type=document.getElementById('fx_type').value.trim(), amount=num(document.getElementById('fx_amount').value), date=document.getElementById('fx_date').value||todayISO(), notes=document.getElementById('fx_notes').value.trim();
+    if(!type) return toast('اكتب نوع المصروف'); if(!(amount>0)) return toast('اكتب المبلغ');
+    state.facExp=state.facExp||[]; if(item) Object.assign(item,{type,amount,date,notes}); else state.facExp.push({id:uid(),type,amount,date,notes});
+    saveState(); closeModal(); render(); toast('تم الحفظ'); }});
+}
+function deleteFacExp(id){ confirmDelete(null,()=>{ state.facExp=(state.facExp||[]).filter(e=>e.id!==id); saveState(); render(); toast('تم الحذف — موجود بسلة المحذوفات'); }); }
+function facImportLegacy(){
+  const L=(state.expenses||[]).filter(e=>(e.channel||'shop')==='shop'&&!(state.settings.facImported||{})[e.id]); if(!L.length) return;
+  state.settings.facImported=state.settings.facImported||{}; state.facExp=state.facExp||[];
+  L.forEach(e=>{ state.facExp.push({id:uid(),type:e.type,amount:num(e.amount),date:e.date,notes:e.notes||'',createdAt:e.createdAt}); state.settings.facImported[e.id]=1; });
+  saveState(); render(); toast('✅ تم نقل '+L.length+' مصروف');
+}
+function exportFacCSV(){
+  const rows=(state.facExp||[]).filter(e=>facF.month==='ALL'||inMonth(e.date,facF.month)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  downloadBlob(toCSV(['التاريخ','النوع','المبلغ','ملاحظات'],rows.map(e=>[e.date,e.type,num(e.amount),e.notes||''])),'مصاريف_المعمل_'+(facF.month==='ALL'?'الكل':facF.month)+'.csv','text/csv;charset=utf-8;');
+}
 function renderExpenses(){
   const f=expenseFilter, mo=f.month, per=mo==='ALL'?'كل الفترات':monthLabelAr(mo);
   const all=state.expenses.filter(e=>(e.channel||'shop')==='page');
@@ -6408,6 +6461,7 @@ document.addEventListener('click', e=>{
    سجل تعديلات الديون (تلقائي) + ملخصات + أدوات الواجهة
 ========================================================= */
 const AUDIT_SPECS = [
+  {key:'facExp', kind:'مصروف معمل', label:o=>o.type, fields:[['amount','المبلغ',money],['type','النوع'],['date','التاريخ'],['notes','ملاحظات']]},
   {key:'debts', kind:'دين علينا', label:o=>o.creditor, fields:[['amount','المبلغ',money],['creditor','الدائن'],['date','التاريخ'],['reason','السبب'],['location','المكان']]},
   {key:'debtPayments', kind:'دين علينا', act:'تسديد', parent:['debts','debtId'], pf:'creditor', fields:[['amount','المبلغ',money],['date','التاريخ']]},
   {key:'customerDebts', kind:'دين زبون', label:o=>o.customerName, fields:[['amount','المبلغ',money],['quantity','العدد'],['customerName','الزبون'],['date','التاريخ'],['customerType','النوع',v=>v==='wholesale'?'جملة':'مفرد']]},
@@ -6813,6 +6867,7 @@ let _opsPrev=null, _warnClose={};
 function opsSnap(){
   const m=new Map(), add=(c,id,sig,txt)=>m.set(c+'|'+id,{c,sig,txt}), S=state;
   S.sales.forEach(s=>add('بيع',s.id,[s.quantity,s.unitPrice,s.amountReceived,s.date,s.channel,s.modelId].join('~'),`${saleProductLabel(s)} × ${num(s.quantity)} = ${money(num(s.unitPrice)*num(s.quantity))}${s.customerName?' — '+s.customerName:''}`));
+  (S.facExp||[]).forEach(e=>add('مصروف معمل',e.id,[e.amount,e.type,e.date].join('~'),`${e.type} ${money(e.amount)}`));
   S.expenses.forEach(e=>add('مصروف',e.id,[e.amount,e.type,e.date,e.channel].join('~'),`${e.type} ${money(e.amount)}`));
   S.debts.forEach(d=>add('دين علينا',d.id,[d.amount,d.creditor,d.date].join('~'),`${d.creditor||''} ${money(d.amount)}`));
   S.customerDebts.forEach(d=>add('دين زبون',d.id,[d.amount,d.customerName,d.date].join('~'),`${d.customerName||''} ${money(d.amount)}`));
@@ -6866,7 +6921,7 @@ function integrityIssues(){
   return out;
 }
 let safeLogTab='sales';
-const LOG_GROUPS=[['sales','🛒 المبيعات',['بيع','مرتجع']],['debts','💳 الديون',['دين علينا','دين زبون','تسديد دين','تحصيل دين']],['partner','🤝 الشراكة وسوالفها',['إقفال شراكة','استلام شريك','تعديل حساب شريك','تسديد موظف','حالة الشراكة','نسب الشركاء','هدف الشراكة']],['other','📋 أخرى (مصاريف، عمال)',null]];
+const LOG_GROUPS=[['fac','🏭 مصاريف المعمل',['مصروف معمل']],['sales','🛒 المبيعات',['بيع','مرتجع']],['debts','💳 الديون',['دين علينا','دين زبون','تسديد دين','تحصيل دين']],['partner','🤝 الشراكة وسوالفها',['إقفال شراكة','استلام شريك','تعديل حساب شريك','تسديد موظف','حالة الشراكة','نسب الشركاء','هدف الشراكة']],['other','📋 أخرى (مصاريف، عمال)',null]];
 function logGroupOf(c){ for(const g of LOG_GROUPS){ if(g[2]&&g[2].includes(c)) return g[0]; } return 'other'; }
 function backupCenterCard(){
   const lastSnap=(()=>{ try{ const t=Number(localStorage.getItem('str_snap_t')||0); return t?new Date(t).toLocaleString('ar-IQ',{dateStyle:'medium',timeStyle:'short'}):'لسه'; }catch(e){ return '—'; } })();
@@ -7500,7 +7555,7 @@ const AB={ dir:null, t:null, busy:false, ok:false,
       const mdir=await this.dir.getDirectoryHandle(mon,{create:true}), ddir=await mdir.getDirectoryHandle('نسخ يومية',{create:true}), name=day+'.json';
       let guard=false;
       try{ const fh=await ddir.getFileHandle(name); const old=JSON.parse(await (await fh.getFile()).text());
-        guard=['sales','models','customerDebts','debts','expenses','returns'].some(k=>Array.isArray(old[k])&&old[k].length>=6&&(Array.isArray(state[k])?state[k].length:0)<old[k].length*0.7); }catch(e){}
+        guard=['sales','models','customerDebts','debts','expenses','facExp','returns'].some(k=>Array.isArray(old[k])&&old[k].length>=6&&(Array.isArray(state[k])?state[k].length:0)<old[k].length*0.7); }catch(e){}
       if(guard){ await wr(ddir,day+'_مشبوهة.json',text); this.setSt('⚠️ البيانات نقصت فجأة — نسخة اليوم السليمة ما انبدلت','bad'); toast('⚠️ النسخة التلقائية: نقص مفاجئ بالبيانات! نسخة اليوم السليمة محفوظة ما انبدلت'); }
       else{ await wr(ddir,name,text); }
       const ws=weekStartOf(day), we=weekEndOf(ws), wn=Math.floor((Number(ws.slice(8))-1)/7)+1, wm=ws.slice(0,7);
@@ -7541,7 +7596,7 @@ function bkSnapNow(){ if(!firebaseReady) return toast('السحابة غير م�
 async function bkLocalModal(){
   const ks=(await IDB.keys()).filter(k=>String(k).startsWith('mirror_')).sort().reverse(), rows=[];
   for(const k of ks){ const v=await IDB.get(k); if(!v) continue; let j={}; try{ j=JSON.parse(v.json); }catch(e){} const A=x=>Array.isArray(j[x])?j[x].length:0;
-    const same=['sales','models','customerDebts','debts','expenses'].every(x=>A(x)===(Array.isArray(state[x])?state[x].length:0));
+    const same=['sales','models','customerDebts','debts','expenses','facExp'].every(x=>A(x)===(Array.isArray(state[x])?state[x].length:0));
     rows.push(`<div class="sf-row"><span class="sf-t">${same?'<span class="pill retail">مطابقة لبياناتك الحالية</span> ':''}<b>${new Date(v.t).toLocaleString('ar-IQ',{dateStyle:'medium',timeStyle:'short'})}</b> — ${A('sales')} بيع · ${A('models')} موديل · ${A('customerDebts')+A('debts')} دين · ${A('expenses')} مصروف</span><button class="btn sm primary" onclick="bkRestoreLocal('${k}')">استرجاع</button></div>`); }
   openModal({title:'💾 النسخ المحلية على هذا الجهاز',bodyHtml:rows.length?`<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:8px">هذي النسخ تنأخذ تلقائياً من بياناتك <b>الحالية</b> كل 5 دقائق، فالاسترجاع منها ما يغيّر شي إذا كانت «مطابقة». إذا تدور على معلومات انفقدت من قبل، افتح <a href="#" onclick="closeModal();openRecovery();return false">الاسترجاع من السحابة</a> — فيه النسخ القديمة كلها.</div>${rows.join('')}`:'<div class="np-empty">ما اكو نسخ محلية بعد — تنحفظ تلقائياً بعد أول حفظ ناجح.</div>'});
   const sb=document.getElementById('modalSaveBtn'); if(sb) sb.style.display='none';
