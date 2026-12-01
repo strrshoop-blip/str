@@ -195,6 +195,11 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
 .pin{letter-spacing:.55em;text-align:center;font-size:1.5rem;font-weight:700}.pin::placeholder{letter-spacing:.3em;font-weight:400}
 .codebox{font-weight:800;letter-spacing:.15em;font-size:1.1rem;background:var(--acc-bg);border:1px dashed var(--acc);border-radius:10px;padding:.2rem .7rem;color:var(--acc-t)}
 .tip{font-size:.8rem;margin:1rem 0}
+.vb{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;border-radius:50%;background:#1d9bf0;color:#fff;font-size:.7em;font-weight:800;margin-inline-start:.35em;vertical-align:middle}
+.fp{display:flex;gap:.45rem;justify-content:center;margin:.9rem 0}.dt{width:2.3rem;height:2.3rem;border-radius:50%;border:2px dashed var(--acc-bd);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.85rem;color:var(--mut)}
+.dt.on{background:var(--acc);border:2px solid var(--acc);color:var(--ink);font-weight:800}.dt.gift{border-style:solid;font-size:1.1rem}
+.chips{display:flex;gap:.5rem;margin:.8rem 0;flex-wrap:wrap}.chips .on{background:var(--acc);color:var(--ink);border-color:var(--acc)}
+.lb{flex:0 0 7.4rem;font-weight:700;font-size:.9rem}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:1rem;overflow:auto}
 .mbox{position:relative;background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:1.3rem;width:100%;max-width:380px;text-align:center;box-shadow:var(--shadow)}
 .mx{position:absolute;top:.6rem;left:.6rem;background:none;border:0;color:var(--mut);font-size:1.2rem;cursor:pointer;padding:.4rem}
@@ -257,6 +262,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
 <section id="vCust" class="hidden">
   <div id="cp1" class="cp">
     <div class="card c" id="cInfo"></div>
+    <div class="card" id="cFree"></div>
     <div class="card" id="cWheel"></div>
     <div class="card" id="cHow"></div>
     <div class="card" id="cLast"></div>
@@ -290,6 +296,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
       <input id="qs" placeholder="🔍 آخر أرقام الهاتف أو الاسم" autocomplete="off">
       <div id="qRes"></div>
     </div>
+    <div id="aFree"></div>
     <div id="aSp"></div>
     <div class="sec">🎁 طلبات الاستبدال</div>
     <div id="aReq"></div>
@@ -297,6 +304,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
 
   <div id="tCus" class="tp hidden">
     <input id="srch" placeholder="🔍 ابحثي بالاسم أو رقم الهاتف">
+    <div class="chips" id="cChips"><button class="btn sm ghost on" data-a="cf" data-f="all">الكل</button><button class="btn sm ghost" data-a="cf" data-f="ver" >✓ الموثّقات</button><button class="btn sm ghost" data-a="cf" data-f="free">🎁 مستحقة</button></div>
     <p class="mut" id="cusTitle" style="margin:.8rem 0 .4rem"></p>
     <div class="card" id="aCus" style="padding:.4rem 1rem"></div>
     <p class="c" style="margin:1rem 0"><a data-a="exportCsv">تصدير الزبونات CSV</a></p>
@@ -305,6 +313,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
   <div id="tDet" class="tp hidden">
     <button class="btn sm ghost" data-a="backList">› رجوع</button>
     <div id="dHead" class="card c" style="margin-top:.8rem"></div>
+    <div id="dFree"></div>
     <div class="card" id="dAdd"></div>
     <div id="dReq"></div>
     <div id="dSp"></div>
@@ -325,6 +334,8 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
   <div id="tSet" class="tp hidden"><div class="card"><h3>الإعدادات</h3>
     <label>هدية التسجيل (نقاط)</label><input id="sW" type="number" min="0">
     <label>نقاط الشراء الافتراضية (تظهر جاهزة عند الإضافة)</label><input id="sP" type="number" min="0">
+    <label>نقاط الستوري / السيلفي (تضيفينها إنتي بعد ما تشوفين الصورة)</label><input id="sSt" type="number" min="0">
+    <label>كل كم مشترى تكون القطعة التالية مجانية</label><input id="sFE" type="number" min="1">
     <label>جائزة دعوة صديقة (تُمنح لكل واحدة منهن)</label><input id="sRef" type="number" min="0">
     <label>المكافآت (سطر لكل مكافأة: العنوان|النقاط)</label><textarea id="sR" style="min-height:120px"></textarea>
     <label>رابط التواصل (واتساب أو إنستغرام، يبدأ بـ https://)</label><input id="sCon" dir="ltr" placeholder="https://wa.me/9647xxxxxxxxx">
@@ -332,7 +343,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
     <button class="btn ghost" data-a="resetSet">استرجاع القيم الافتراضية</button>
     <button class="btn" data-a="saveSet">حفظ الإعدادات</button></div></div>
   <p class="c" style="margin:1rem 0"><a data-a="aout">خروج الإدارة</a></p>
-  <p class="c mut" style="margin:.5rem 0 1rem">نسخة 8</p>
+  <p class="c mut" style="margin:.5rem 0 1rem">نسخة 10</p>
 </section>
 </main>
 <div id="wheelM" class="modal hidden"><div class="mbox"><button class="mx" data-a="wClose" aria-label="إغلاق">✕</button><h3>🎡 عجلة الحظ</h3><div class="wwrap"><i class="wptr"></i><div id="wheel" class="wheel"></div></div><div id="wRes" class="c"></div><button id="wGo" class="btn" data-a="spin">🎡 لفّي</button></div></div>
@@ -349,11 +360,11 @@ const CFG={apiKey:"AIzaSyB1Fvd0Rv6CyhPXugErVbZKuRuKSB1rVHQ",authDomain:"str-club
 const app=initializeApp(CFG);
 const auth=getAuth(app),db=getFirestore(app);
 const DOM="@members.str-abaya.app",ADM="@admin.str-club.app";
-const DEF={welcome:50,purchase:35,ref:50,ver:7,
+const DEF={welcome:50,purchase:35,ref:50,story:65,freeEvery:3,ver:8,
  rewards:[{t:"خصم 2,500 دينار",c:50},{t:"خصم 5,000 دينار",c:100},{t:"خصم 12,000 دينار",c:200},{t:"عباية مجانية 🎁",c:500}],
  contact:"https://ig.me/m/str.shoop",
- terms:["نضيف نقاط الشراء لحسابج بعد تأكيد طلبج.","جائزة الدعوة تنضاف لج ولصديقتج بعد أول شراء لها.","عند الاستبدال يوصلج كود، اعطيه لصفحتنا لتأكيد الخصم.","جوائز عجلة الحظ صالحة 30 يوم ولا تتحول لنقد.","الرمز السري لحسابج من 4 أرقام، لا تعطينه لأحد."]};
-let WSHOW=false,SP=[],ASP=[],WBUSY=false,WSEG=[],S=DEF,ME=null,P=null,REDS=[],TX=[],USERS=[],PRED=[],DTX=[],unsubs=[],dtU=null,REG=false,EID=null,DET=null,CUR="tReq",BACK="tReq",UID=new Map(),QSEL=null,RAF=0,UP=false,NOSAVED=false,AUTOTRY=false,REFQ=null;
+ terms:["نضيف نقاط الشراء لحسابج بعد تأكيد طلبج.","نقاط الستوري/السيلفي تنضاف بعد ما نشوف صورتج على صفحتنا.","كل 3 مشتريات (منج أو من صديقاتج اللي دعيتيهن) والرابعة مجانية.","جائزة الدعوة تنضاف لج ولصديقتج بعد أول شراء لها.","عند الاستبدال أو الفوز بجائزة يوصلج كود، اعطيه لصفحتنا لتأكيد الخصم.","جوائز عجلة الحظ صالحة 30 يوم ولا تتحول لنقد.","الرمز السري لحسابج من 4 أرقام، لا تعطينه لأحد."]};
+let CF="all",WSHOW=false,SP=[],ASP=[],WBUSY=false,WSEG=[],S=DEF,ME=null,P=null,REDS=[],TX=[],USERS=[],PRED=[],DTX=[],unsubs=[],dtU=null,REG=false,EID=null,DET=null,CUR="tReq",BACK="tReq",UID=new Map(),QSEL=null,RAF=0,UP=false,NOSAVED=false,AUTOTRY=false,REFQ=null;
 const $=id=>document.getElementById(id);
 const SOC=[["فيسبوك","https://www.facebook.com/share/19pYD9N6jS/?mibextid=wwXIfr"],["إنستغرام","https://www.instagram.com/str.shoop"],["تيك توك","https://www.tiktok.com/@str.shoop"]];
 const socHtml=SOC.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("");
@@ -364,6 +375,8 @@ const show=id=>{$("vLoad").classList.add("hidden");["vLogin","vCust","vAdm"].for
 const fmt=t=>new Date(t).toLocaleDateString("ar-IQ");
 const fmtT=t=>{const d=new Date(t),h=d.getHours(),m=String(d.getMinutes()).padStart(2,"0");return"⁦"+d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear()+" · "+((h%12)||12)+":"+m+" "+(h<12?"ص":"م")+"⁩"};
 const nf=n=>Number(n||0).toLocaleString("en");
+const vb=u=>u&&u.verified?'<span class="vb" title="حساب موثّق">✓</span>':'';
+const FN=()=>Math.max(1,+S.freeEvery||3),buysOf=u=>u.buys??(u.purchases||0),freeDue=u=>Math.max(0,Math.floor(buysOf(u)/FN())-(u.freeUsed||0));
 const ago=t=>{if(!t)return"";const m=Math.floor((Date.now()-t)/60000);return m<1?"الآن":m<60?`قبل ${m} د`:m<1440?`قبل ${Math.floor(m/60)} ساعة`:fmt(t)};
 const ini=n=>esc([...(n||"").trim()][0]||"؟");
 const digits=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,"");
@@ -412,8 +425,8 @@ onAuthStateChanged(auth,async u=>{
     if(!a.exists()){toast("هذا الحساب ليس حساب إدارة");signOut(auth);return}
     const sc=await getDoc(doc(db,"settings","config"));
     if(!sc.exists())await setDoc(doc(db,"settings","config"),DEF);
-    else if((sc.data().ver||1)<7){const d=sc.data();let rw=Array.isArray(d.rewards)?d.rewards.filter(r=>!/قطعة مجانية/.test(r.t)):DEF.rewards;if(!rw.some(r=>/عباية/.test(r.t)))rw=[...rw,{t:"عباية مجانية 🎁",c:d.abaya||500}];
-      await setDoc(doc(db,"settings","config"),{ver:7,welcome:d.welcome??DEF.welcome,purchase:d.purchase??DEF.purchase,ref:d.ref??DEF.ref,rewards:rw,terms:DEF.terms,contact:d.contact||DEF.contact},{merge:true});await loadSettings()}
+    else if((sc.data().ver||1)<8){const d=sc.data();let rw=Array.isArray(d.rewards)?d.rewards.filter(r=>!/قطعة مجانية/.test(r.t)):DEF.rewards;if(!rw.some(r=>/عباية/.test(r.t)))rw=[...rw,{t:"عباية مجانية 🎁",c:d.abaya||500}];
+      await setDoc(doc(db,"settings","config"),{ver:8,story:d.story&&d.story!==15?d.story:DEF.story,freeEvery:DEF.freeEvery,welcome:d.welcome??DEF.welcome,purchase:d.purchase??DEF.purchase,ref:d.ref??DEF.ref,rewards:rw,terms:DEF.terms,contact:d.contact||DEF.contact},{merge:true});await loadSettings()}
     show("vAdm");goTab("tReq");fillSettings();
     listen(query(collection(db,"redemptions"),where("status","==","pending")),r=>{PRED=r;renderA()});
     listen(query(collection(db,"spins"),where("used","==",false)),r=>{ASP=r;renderA()});
@@ -427,14 +440,17 @@ const txRow=x=>`<div class="row"><span>${esc(x.reason)}${Date.now()-x.ts<1728000
 function renderC(){if(!P)return;
   const rw=[...(S.rewards||[])].sort((a,b)=>a.c-b.c),nr=rw.find(r=>r.c>P.points),can=rw.some(r=>r.c<=P.points),pend=REDS.some(r=>r.status==="pending");
   const link=location.href.split("#")[0].split("?")[0]+"?ref="+ME.uid;
-  $("cInfo").innerHTML=`<div class="mut" style="margin-bottom:.4rem">أهلاً ${esc(P.name||"")} ♥</div><div class="pts">${nf(P.points)}</div><div class="mut">نقطة</div>
+  $("cInfo").innerHTML=`<div class="mut" style="margin-bottom:.4rem">أهلاً ${esc(P.name||"")}${vb(P)} ♥</div><div class="pts">${nf(P.points)}</div><div class="mut">نقطة</div>
   ${nr?`<div class="bar"><i style="width:${Math.min(100,P.points/nr.c*100)}%"></i></div><div class="mut">باقي <b>${nf(nr.c-P.points)}</b> نقطة على: ${esc(nr.t)}</div>`:""}
   ${can?`<div class="nxt">🎉 تگدرين تستبدلين نقاطج الآن</div>`:""}
   <button class="btn" data-a="ctab" data-t="cp3">🎁 استبدلي نقاطج</button>`;
+  {const N=FN(),b=buysOf(P),due=freeDue(P),f=due?N:b%N;
+   $("cFree").innerHTML=`<h3>🎁 القطعة المجانية</h3><div class="fp">${Array.from({length:N},(_,i)=>`<i class="dt ${i<f?"on":""}">${i<f?"✓":i+1}</i>`).join("")}<i class="dt gift">🎁</i></div>`+(due?`<p class="c"><b>🎉 عندج ${due>1?due+" قطع مجانية":"عباية مجانية"}!</b><br><span class="mut">تواصلي مع صفحتنا حتى نسلّمها لج.</span></p><a class="btn" target="_blank" rel="noopener" href="${esc(S.contact||"#")}">تواصلي معنا</a>`:`<p class="mut c">اشتري ${N} مرات (منج أو من صديقاتج اللي تدعينهن)، والقطعة اللي بعدها علينا! باقي <b>${N-f}</b>.</p>`)}
   renderW();
   $("cHow").innerHTML=`<h3>كيف أجمع نقاط؟</h3>
   <div class="step"><span class="ic cb">🛍️</span><div style="flex:1"><b>اشتري من ستر</b><div class="mut">بعد كل طلب نضيف النقاط لحسابج${S.purchase?` (حوالي ${S.purchase} نقطة)`:""}.</div></div></div>
-  <div class="step"><span class="ic cu">👭</span><div style="flex:1"><b>ادعي صديقة</b><div class="mut">لج ولها +${S.ref} نقطة بعد أول شراء لها.</div>
+  <div class="step"><span class="ic cp">📸</span><div style="flex:1"><b>انشري صورتج بالعباية</b><div class="mut">ستوري أو سيلفي مع تاك لصفحتنا، وأرسليها لنا${S.story?` وتحصلين +${S.story} نقطة`:""}.</div><div class="qa"><a class="btn ghost" target="_blank" rel="noopener" href="${esc(S.contact||"#")}">📤 أرسلي الصورة</a></div></div></div>
+  <div class="step"><span class="ic cu">👭</span><div style="flex:1"><b>ادعي صديقة</b><div class="mut">لج ولها +${S.ref} نقطة بعد أول شراء لها، وكل مشترى لصديقتج ينحسب لج للقطعة المجانية.</div>
     <div class="qa"><button class="btn ghost" data-a="copyRef" data-l="${esc(link)}">📋 نسخ الرابط</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("انضمي لنادي ستر واحصلي على هدية ترحيبية 🎁\n"+link)}">💬 واتساب</a></div></div></div>
   <div class="step"><span class="ic co">🎡</span><div style="flex:1"><b>لفّي عجلة الحظ</b><div class="mut">لفّة بعد كل طلب، ولفّة كل شهر حتى بدون شراء.</div></div></div>
   <div class="step"><span class="ic co">🎁</span><div style="flex:1"><b>بدّلي نقاطج</b><div class="mut">بخصم أو عباية من تبويب المكافآت.</div></div></div>`;
@@ -443,10 +459,10 @@ function renderC(){if(!P)return;
   $("cRew").innerHTML=rw.map(r=>{const i=S.rewards.indexOf(r);return`<div class="row ${/عباية/.test(r.t)?"free":""}"><span>${esc(r.t)}</span><button class="btn sm" data-a="redeem" data-i="${i}" ${P.points<r.c||pend?"disabled":""}>${nf(r.c)} نقطة</button></div>`}).join("")+(pend?`<p class="mut" style="margin-top:.7rem">⏳ عندج طلب قيد المراجعة، انتظري الموافقة قبل طلب ثاني.</p>`:`<p class="mut" style="margin-top:.7rem">بعد الموافقة يظهر لج كود، اعطيه لصفحتنا عند الطلب.</p>`);
   const my=[...REDS].sort((a,b)=>b.ts-a.ts);
   $("cMy").innerHTML=`<h3>🎟️ طلباتج وكوداتج</h3>`+(my.length?my.map(r=>`<div class="row"><span>${esc(r.title)}<br><small class="mut">${fmtT(r.ts)}</small></span>${r.status==="approved"?`<span class="codebox">${esc(r.code||"✓")}</span>`:r.status==="rejected"?`<span class="neg">مرفوض${r.reason?": "+esc(r.reason):""}</span>`:`<span class="mut">⏳ قيد المراجعة</span>`}</div>`).join(""):`<p class="mut c">ما أكو طلبات بعد</p>`);
-  $("cAcc").innerHTML=`<div class="av lg">${ini(P.name)}</div><h2>${esc(P.name||"")}</h2><div class="mut" dir="ltr">${esc(P.phone||"")}</div><p class="mut" style="margin-top:.4rem">عضوة منذ ${fmt(P.createdAt||Date.now())}</p>`;
+  $("cAcc").innerHTML=`<div class="av lg">${ini(P.name)}</div><h2>${esc(P.name||"")}${vb(P)}</h2><div class="mut" dir="ltr">${esc(P.phone||"")}</div>${P.verified?`<p style="margin-top:.4rem"><span class="tg">✓ عميلة رسمية موثّقة</span></p>`:""}<p class="mut" style="margin-top:.4rem">عضوة منذ ${fmt(P.createdAt||Date.now())}</p>`;
   $("cHist").innerHTML=L.length?L.map(txRow).join(""):`<p class="mut c">ما أكو حركات بعد</p>`;
   $("cTerms").innerHTML=(S.terms||[]).map(x=>`<li>${esc(x)}</li>`).join("");
-  $("cFoot").textContent="معمل ستر لبيع العبائات · نادي ستر ♥ · نسخة 9"}
+  $("cFoot").textContent="معمل ستر لبيع العبائات · نادي ستر ♥ · نسخة 10"}
 
 
 /* ---------- عجلة الحظ ---------- */
@@ -480,23 +496,26 @@ function wPick(P0){let r=rnd()*P0.reduce((s,x)=>s+x.w,0);for(const x of P0){if((
 
 /* ---------- الإدارة ---------- */
 const uBy=id=>UID.get(id);
-function ptsBox(u){return`<div class="acts"><span class="mut">النقاط</span><input type="number" min="1" data-k="pts_${u.id}" value="${S.purchase}"><button class="btn sm ok" data-a="addPts" data-id="${u.id}">إضافة ✔</button></div>`}
+function ptsBox(u){return`<div class="acts"><span class="lb">🛍️ شراء</span><input type="number" min="1" data-k="pts_${u.id}" value="${S.purchase}"><button class="btn sm ok" data-a="addPts" data-r="buy" data-id="${u.id}">إضافة ✔</button></div>
+<div class="acts"><span class="lb">📸 ستوري/سيلفي</span><input type="number" min="1" data-k="st_${u.id}" value="${S.story}"><button class="btn sm ok" data-a="addPts" data-r="story" data-id="${u.id}">إضافة ✔</button></div>`}
 function reqCard(r,inDet){const u=uBy(r.uid),nm=u?u.name||"":"";
-  return`<div class="item k-red"><div class="ih">${inDet?`<span class="mut">${ago(r.ts)}</span>`:`<a class="who" data-a="openCust" data-id="${esc(r.uid)}"><span class="av">${ini(nm)}</span><span><b>${esc(nm)}</b><small class="mut">${ago(r.ts)}</small></span></a>`}<span class="tg red">🎁 استبدال</span></div>
+  return`<div class="item k-red"><div class="ih">${inDet?`<span class="mut">${ago(r.ts)}</span>`:`<a class="who" data-a="openCust" data-id="${esc(r.uid)}"><span class="av">${ini(nm)}</span><span><b>${esc(nm)}${vb(u)}</b><small class="mut">${ago(r.ts)}</small></span></a>`}<span class="tg red">🎁 استبدال</span></div>
   <div class="why"><b>الطلب:</b> ${esc(r.title)} — <b>${nf(r.cost)}</b> نقطة<br>رصيدها الحالي: <b>${nf(u?u.points:0)}</b>${u&&u.points<r.cost?"<br>⚠️ الرصيد لا يكفي":""}</div>
   <div class="acts"><button class="btn sm ok" data-a="apprR" data-id="${r.id}">موافقة وإصدار كود</button><button class="btn sm no" data-a="rejR" data-id="${r.id}">رفض</button></div></div>`}
 const spItem=x=>{const u=uBy(x.uid),ex=Date.now()>x.exp;return`<div class="item"><div class="ih"><a class="who" data-a="openCust" data-id="${esc(x.uid)}"><span class="av">${ini(u&&u.name)}</span><span><b>${esc(u?u.name||"":x.phone||"")}</b><small class="mut">${fmtT(x.ts)}${ex?" · ⚠️ انتهت":""}</small></span></a><span class="codebox">${esc(x.code)}</span></div><div class="why"><b>🎡 ${esc(x.title)}</b></div><div class="acts"><button class="btn sm ok" data-a="spUsed" data-id="${x.id}">تم الاستخدام ✔</button></div></div>`};
 function renderQ(){const q=$("qs").value.trim(),u=QSEL&&uBy(QSEL);let h="";
-  if(u)h=`<div class="item" style="margin-top:.8rem"><div class="ih"><span class="who2"><span class="av sm">${ini(u.name)}</span><span><b>${esc(u.name||"")}</b><br><small class="mut" dir="ltr">${esc(u.phone||"")}</small></span></span><span class="mut">${nf(u.points)} نقطة</span></div>${ptsBox(u)}<p class="c" style="margin-top:.6rem"><a data-a="qClear">تغيير الزبونة</a></p></div>`;
+  if(u)h=`<div class="item" style="margin-top:.8rem"><div class="ih"><span class="who2"><span class="av sm">${ini(u.name)}</span><span><b>${esc(u.name||"")}${vb(u)}</b><br><small class="mut" dir="ltr">${esc(u.phone||"")}</small></span></span><span class="mut">${nf(u.points)} نقطة</span></div>${ptsBox(u)}<p class="c" style="margin-top:.6rem"><a data-a="qClear">تغيير الزبونة</a></p></div>`;
   else if(q.length>=2){const d=digits(q),m=USERS.filter(x=>(d.length>=3&&(x.phone||"").includes(d))||(x.name||"").includes(q)).slice(0,6);
-    h=m.length?m.map(x=>`<button class="opt" data-a="qPick" data-id="${x.id}"><span>${esc(x.name||"")} <small class="mut" dir="ltr">${esc(x.phone||"")}</small></span><span class="chev">‹</span></button>`).join(""):`<p class="mut c" style="margin-top:.8rem">ما لكينا زبونة بهذا الرقم أو الاسم</p>`}
+    h=m.length?m.map(x=>`<button class="opt" data-a="qPick" data-id="${x.id}"><span>${esc(x.name||"")}${vb(x)} <small class="mut" dir="ltr">${esc(x.phone||"")}</small></span><span class="chev">‹</span></button>`).join(""):`<p class="mut c" style="margin-top:.8rem">ما لكينا زبونة بهذا الرقم أو الاسم</p>`}
   setHTML($("qRes"),h)}
 function renderDet(){if(!DET)return;const u=uBy(DET);if(!u){A.backList();return}
   const rf=u.referredBy&&uBy(u.referredBy);
-  $("dHead").innerHTML=`<div class="av lg">${ini(u.name)}</div><h2>${esc(u.name||"")}</h2><div class="mut" dir="ltr">${esc(u.phone||"")}</div><div class="pts">${nf(u.points)}</div><div class="mut">نقطة</div>
-  <div class="stats3"><div><b>${u.purchases||0}</b><div class="mut">مشتريات</div></div><div><b>${u.refCount||0}</b><div class="mut">دعوات</div></div><div><b>${nf(u.lifetime)}</b><div class="mut">إجمالي النقاط</div></div></div>
+  $("dHead").innerHTML=`<div class="av lg">${ini(u.name)}</div><h2>${esc(u.name||"")}${vb(u)}</h2><div class="mut" dir="ltr">${esc(u.phone||"")}</div><div class="pts">${nf(u.points)}</div><div class="mut">نقطة</div>
+  <p style="margin:.8rem 0 .2rem"><button class="btn sm ${u.verified?"ghost":""}" data-a="verify">${u.verified?"✓ موثّقة · إزالة التوثيق":"✓ منح علامة التوثيق"}</button></p>
+  <div class="stats3"><div><b>${u.purchases||0}</b><div class="mut">مشتريات</div></div><div><b>${buysOf(u)%FN()}/${FN()}</b><div class="mut">للقطعة المجانية</div></div><div><b>${u.refCount||0}</b><div class="mut">دعوات</div></div></div>
   ${rf?`<p class="mut" style="margin-top:.8rem">دعتها: <span class="nmc">${esc(rf.name||"")}</span>${u.refDone?" ✓ احتُسبت":" · بانتظار أول شراء"}</p>`:""}`;
-  setHTML($("dAdd"),`<h3>➕ إضافة نقاط شراء</h3>${ptsBox(u)}`);
+  setHTML($("dFree"),freeDue(u)?`<div class="item k-red"><div class="ih"><b>🎁 قطعة مجانية مستحقة ×${freeDue(u)}</b></div><div class="acts"><button class="btn sm ok" data-a="giveFree" data-id="${u.id}">تم التسليم ✔</button></div></div>`:"");
+  setHTML($("dAdd"),`<h3>➕ إضافة نقاط</h3>${ptsBox(u)}`);
   setHTML($("dSp"),ASP.some(x=>x.uid===u.id)?`<div class="sec">🎡 جوائز عجلة</div>`+ASP.filter(x=>x.uid===u.id).map(spItem).join(""):"");
   const L=PRED.filter(r=>r.uid===u.id);
   setHTML($("dReq"),L.length?`<div class="sec">بانتظار موافقتج</div>`+L.map(r=>reqCard(r,true)).join(""):"");
@@ -507,15 +526,15 @@ function drawA(){
   $("aStats").innerHTML=[[USERS.length,"عدد الزبونات"],[PRED.length,"طلبات استبدال"],[nf(USERS.reduce((a,u)=>a+(u.points||0),0)),"نقاط عند الزبونات"]].map(([v,l])=>`<div class="stt"><b>${v}</b><span>${l}</span></div>`).join("");
   $("reqN").textContent=PRED.length;$("reqN").classList.toggle("hidden",!PRED.length);
   if(DET){renderDet();return}
-  if(CUR==="tReq"){renderQ();setHTML($("aSp"),ASP.length?`<div class="sec">🎡 جوائز عجلة بانتظار الاستخدام</div>`+[...ASP].sort((x,y)=>x.ts-y.ts).map(spItem).join(""):"");setHTML($("aReq"),PRED.length?[...PRED].sort((a,b)=>a.ts-b.ts).map(r=>reqCard(r)).join(""):`<div class="card c"><div style="font-size:2.2rem">✅</div><p class="mut">ما أكو طلبات، كلشي تمام</p></div>`)}
+  if(CUR==="tReq"){renderQ();setHTML($("aFree"),USERS.some(u=>freeDue(u))?`<div class="sec">🎁 قطع مجانية بانتظار التسليم</div>`+USERS.filter(u=>freeDue(u)).map(u=>`<div class="item k-red"><div class="ih"><a class="who" data-a="openCust" data-id="${u.id}"><span class="av">${ini(u.name)}</span><span><b>${esc(u.name||"")}${vb(u)}</b><small class="mut" dir="ltr">${esc(u.phone||"")}</small></span></a><span class="tg red">×${freeDue(u)}</span></div><div class="acts"><button class="btn sm ok" data-a="giveFree" data-id="${u.id}">تم التسليم ✔</button></div></div>`).join(""):"");setHTML($("aSp"),ASP.length?`<div class="sec">🎡 جوائز عجلة بانتظار الاستخدام</div>`+[...ASP].sort((x,y)=>x.ts-y.ts).map(spItem).join(""):"");setHTML($("aReq"),PRED.length?[...PRED].sort((a,b)=>a.ts-b.ts).map(r=>reqCard(r)).join(""):`<div class="card c"><div style="font-size:2.2rem">✅</div><p class="mut">ما أكو طلبات، كلشي تمام</p></div>`)}
   if(CUR==="tCus"){const q=$("srch").value.trim(),d=digits(q);
     $("cusTitle").textContent=`${USERS.length} زبونة · ${nf(USERS.reduce((a,u)=>a+(u.points||0),0))} نقطة عندهن`;
-    const rows=USERS.filter(u=>!q||(d.length>=3&&(u.phone||"").includes(d))||(u.name||"").includes(q)).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
-    $("aCus").innerHTML=rows.length?rows.map(u=>`<div class="nrow" data-a="openCust" data-id="${u.id}"><span class="who2"><span class="av sm">${ini(u.name)}</span><span>${esc(u.name||"")} <small class="mut" dir="ltr">${esc(u.phone||"")}</small></span></span><b>${nf(u.points)}</b></div>`).join(""):`<p class="mut c" style="padding:1rem">ما أكو نتائج</p>`}
+    const rows=USERS.filter(u=>(CF==="all"||(CF==="ver"&&u.verified)||(CF==="free"&&freeDue(u)>0))&&(!q||(d.length>=3&&(u.phone||"").includes(d))||(u.name||"").includes(q))).sort((a,b)=>(a.name||"").localeCompare(b.name||"","ar"));
+    $("aCus").innerHTML=rows.length?rows.map(u=>`<div class="nrow" data-a="openCust" data-id="${u.id}"><span class="who2"><span class="av sm">${ini(u.name)}</span><span>${esc(u.name||"")}${vb(u)}${freeDue(u)?" 🎁":""} <small class="mut" dir="ltr">${esc(u.phone||"")}</small></span></span><b>${nf(u.points)}</b></div>`).join(""):`<p class="mut c" style="padding:1rem">ما أكو نتائج</p>`}
 }
 function goTab(id){DET=null;EID=null;if(dtU){dtU();dtU=null}DTX=[];CUR=id;document.querySelectorAll(".tp").forEach(x=>x.classList.toggle("hidden",x.id!==id));document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t===id));$("aStats").classList.toggle("hidden",id==="tSet");drawA();scrollTo({top:0})}
 $("srch").oninput=renderA;$("qs").oninput=()=>{QSEL=null;renderQ()};
-function fillSettings(o=S){$("sW").value=o.welcome;$("sP").value=o.purchase;$("sRef").value=o.ref;$("sR").value=o.rewards.map(r=>r.t+"|"+r.c).join("\n");$("sCon").value=o.contact||"";$("sTerms").value=(o.terms||[]).join("\n")}
+function fillSettings(o=S){$("sW").value=o.welcome;$("sP").value=o.purchase;$("sRef").value=o.ref;$("sSt").value=o.story??DEF.story;$("sFE").value=o.freeEvery??DEF.freeEvery;$("sR").value=o.rewards.map(r=>r.t+"|"+r.c).join("\n");$("sCon").value=o.contact||"";$("sTerms").value=(o.terms||[]).join("\n")}
 
 /* ---------- الأوامر ---------- */
 const A={theme(){window.__setTheme(document.documentElement.getAttribute('data-theme')==='light'?'dark':'light',true,true)},
@@ -573,19 +592,25 @@ const A={theme(){window.__setTheme(document.documentElement.getAttribute('data-t
     if(dtU){dtU();dtU=null}DTX=[];dtU=onSnapshot(query(collection(db,"transactions"),where("uid","==",u.id)),s=>{DTX=s.docs.map(x=>({id:x.id,...x.data()}));renderA()},e=>console.error(e));
     document.querySelectorAll(".tp").forEach(x=>x.classList.toggle("hidden",x.id!=="tDet"));$("aStats").classList.add("hidden");renderDet();scrollTo({top:0})},
   backList(){goTab(BACK)},
-  async addPts(d,b){const inp=b.closest(".acts").querySelector("input"),amt=parseInt(inp&&inp.value);if(!(amt>0))return toast("اكتبي عدد نقاط صحيح");
-    const u0=uBy(d.id);if(!u0)return;b.disabled=true;let bonus=0;
-    try{await runTransaction(db,async tx=>{const ur=doc(db,"users",d.id),us=await tx.get(ur);if(!us.exists())throw new Error("الحساب غير موجود");const x=us.data(),g=S.ref||0,first=!!x.referredBy&&!x.refDone;
-        let rr=null,rx=null;if(first&&g>0){rr=doc(db,"users",x.referredBy);const rs=await tx.get(rr);if(rs.exists())rx=rs.data()}
-        bonus=rx?g:0;
-        tx.update(ur,{points:x.points+amt+bonus,lifetime:x.lifetime+amt+bonus,purchases:(x.purchases||0)+1,...(first?{refDone:true}:{})});
-        tx.set(doc(collection(db,"transactions")),{uid:d.id,phone:x.phone||"",amount:amt,reason:"نقاط شراء 🛍️",ts:Date.now()});
-        if(bonus){tx.update(rr,{points:rx.points+g,lifetime:rx.lifetime+g,refCount:(rx.refCount||0)+1});
-          tx.set(doc(collection(db,"transactions")),{uid:d.id,phone:x.phone||"",amount:g,reason:"جائزة الانضمام بدعوة صديقة 👭",ts:Date.now()});
-          tx.set(doc(collection(db,"transactions")),{uid:x.referredBy,phone:rx.phone||"",amount:g,reason:"جائزة دعوة صديقة 👭",ts:Date.now()})}});
-      toast(`تمت إضافة ${amt} نقطة لـ ${u0.name||""} ✅`+(bonus?` + جائزة الدعوة ${bonus} للاثنتين 👭`:""));
+  async addPts(d,b){const inp=b.closest(".acts").querySelector("input"),amt=parseInt(inp&&inp.value),R=d.r==="story"?"story":"buy";if(!(amt>0))return toast("اكتبي عدد نقاط صحيح");
+    const u0=uBy(d.id);if(!u0)return;b.disabled=true;let bonus=0,fr=[];
+    try{await runTransaction(db,async tx=>{const ur=doc(db,"users",d.id),us=await tx.get(ur);if(!us.exists())throw new Error("الحساب غير موجود");const x=us.data(),now=Date.now();
+        if(R==="story"){tx.update(ur,{points:x.points+amt,lifetime:x.lifetime+amt});tx.set(doc(collection(db,"transactions")),{uid:d.id,phone:x.phone||"",amount:amt,reason:"نقاط ستوري/سيلفي 📸",ts:now});return}
+        const g=S.ref||0,first=!!x.referredBy&&!x.refDone,N=FN();let rr=null,rx=null;
+        if(x.referredBy){rr=doc(db,"users",x.referredBy);const rs=await tx.get(rr);if(rs.exists())rx=rs.data()}
+        bonus=rx&&first?g:0;const b0=buysOf(x),b1=b0+1;if(Math.floor(b1/N)>Math.floor(b0/N))fr.push(x.name||"");
+        tx.update(ur,{points:x.points+amt+bonus,lifetime:x.lifetime+amt+bonus,purchases:(x.purchases||0)+1,buys:b1,...(first?{refDone:true}:{})});
+        tx.set(doc(collection(db,"transactions")),{uid:d.id,phone:x.phone||"",amount:amt,reason:"نقاط شراء 🛍️",ts:now});
+        if(rx){const c0=buysOf(rx),c1=c0+1;if(Math.floor(c1/N)>Math.floor(c0/N))fr.push(rx.name||"");
+          tx.update(rr,{buys:c1,...(bonus?{points:rx.points+g,lifetime:rx.lifetime+g,refCount:(rx.refCount||0)+1}:{})});
+          if(bonus){tx.set(doc(collection(db,"transactions")),{uid:d.id,phone:x.phone||"",amount:g,reason:"جائزة الانضمام بدعوة صديقة 👭",ts:now});
+            tx.set(doc(collection(db,"transactions")),{uid:x.referredBy,phone:rx.phone||"",amount:g,reason:"جائزة دعوة صديقة 👭",ts:now})}}});
+      toast(`تمت إضافة ${amt} نقطة لـ ${u0.name||""} ✅`+(bonus?` + جائزة الدعوة ${bonus} للاثنتين 👭`:"")+(fr.length?` 🎁 قطعة مجانية مستحقة: ${fr.join(" و")}`:""));
       if(QSEL===d.id){QSEL=null;$("qs").value="";renderQ();$("qs").focus()}}
     catch(e){toast(e.message)}b.disabled=false},
+  async verify(){const u=uBy(EID);if(!u)return;try{await setDoc(doc(db,"users",u.id),{verified:!u.verified},{merge:true});toast(u.verified?"تم سحب علامة التوثيق":"تم منح علامة التوثيق ✓")}catch(e){toast(e.message)}},
+  async giveFree(d){const u=uBy(d.id||EID);if(!u||!freeDue(u))return;if(!confirm("تأكيد: تم تسليم القطعة المجانية لـ "+(u.name||"")+"؟"))return;try{await setDoc(doc(db,"users",u.id),{freeUsed:(u.freeUsed||0)+1},{merge:true});toast("تم ✅")}catch(e){toast(e.message)}},
+  cf(d){CF=d.f;document.querySelectorAll("#cChips button").forEach(x=>x.classList.toggle("on",x.dataset.f===CF));drawA()},
   async saveCust(){const u=uBy(EID);if(!u)return;const nm=$("eNm").value.trim(),pt=parseInt($("ePts").value);
     if(nm.length<2||isNaN(pt)||pt<0)return toast("تأكدي من القيم المدخلة");
     try{await runTransaction(db,async tx=>{const r=doc(db,"users",EID),sn=await tx.get(r);if(!sn.exists())throw new Error("الحساب غير موجود");const o=sn.data();
@@ -620,7 +645,7 @@ const A={theme(){window.__setTheme(document.documentElement.getAttribute('data-t
   async saveSet(){try{
     const rl=$("sR").value.split("\n").filter(l=>l.trim()).map(l=>{const[t,c]=l.split("|");if(!t||isNaN(+c))throw new Error("صيغة المكافآت غير صحيحة");return{t:t.trim(),c:+c}});
     const con=$("sCon").value.trim();if(con&&!/^https:\/\//.test(con))throw new Error("الرابط لازم يبدأ بـ https://");
-    const nw={ver:7,welcome:Math.max(0,+$("sW").value||0),purchase:Math.max(0,+$("sP").value||0),ref:Math.max(0,+$("sRef").value||0),rewards:rl,contact:con,terms:$("sTerms").value.split("\n").map(x=>x.trim()).filter(Boolean)};
+    const nw={ver:8,story:Math.max(0,+$("sSt").value||0),freeEvery:Math.max(1,+$("sFE").value||3),welcome:Math.max(0,+$("sW").value||0),purchase:Math.max(0,+$("sP").value||0),ref:Math.max(0,+$("sRef").value||0),rewards:rl,contact:con,terms:$("sTerms").value.split("\n").map(x=>x.trim()).filter(Boolean)};
     await setDoc(doc(db,"settings","config"),nw,{merge:true});S={...S,...nw};toast("تم حفظ الإعدادات ✅");renderA()}catch(e){toast(e.message)}},
   resetSet(){fillSettings(DEF);toast("تمت تعبئة القيم الافتراضية، اضغطي حفظ")},
   exportCsv(){const rows=[["الاسم","الهاتف","الرصيد","إجمالي النقاط","المشتريات","تاريخ التسجيل"],...USERS.map(u=>[u.name||"","'"+(u.phone||""),u.points,u.lifetime,u.purchases||0,u.createdAt?new Date(u.createdAt).toISOString().slice(0,10):""])];
