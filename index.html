@@ -172,6 +172,7 @@
   .st-item.wide{grid-column:1/-1;}
   .st-item.danger{border-color:color-mix(in srgb,var(--negative) 40%,var(--border));}
   .st-info{display:flex;flex-direction:column;gap:2px;}
+  .gp3-st.gp3-st3{grid-template-columns:repeat(3,1fr);} @media(max-width:520px){.gp3-st.gp3-st3{grid-template-columns:1fr 1fr;}}
   .ac-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:16px 0 8px;}
   .ac-bar .field-inline{display:flex;flex-direction:column;gap:4px;} .ac-bar label{font-size:12px;color:var(--text-faint);}
   .ac-bar select,.ac-bar input{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 12px;font:inherit;font-size:13.5px;color:var(--text);}
@@ -1081,7 +1082,7 @@ const STORAGE_KEY = 'setr_erp_state_v1';
    أول مرة ينقل الموقع بياناتك من main إلى main2 تلقائياً */
 const FIRESTORE_DOC = 'erp_state/main2';
 const LEGACY_FIRESTORE_DOC = 'erp_state/main';
-const BUILD_ID='b20261129a'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
+const BUILD_ID='b20261201a'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
 const DEVICE_ID = (()=>{ try{ let d = localStorage.getItem('str_device'); if(!d){ d = Math.random().toString(36).slice(2,7); localStorage.setItem('str_device', d); } return d; }catch(e){ return 'dev'; } })();
 let lastSeenRev = null;
 const hasCloudStorage = (typeof window.storage !== 'undefined' && window.storage !== null);
@@ -5870,8 +5871,8 @@ function ptGoalPartners(D){
   <div class="gp-wrap"><div class="gp-donut card">${donutChart(segs,D.parts.length,'شركاء')}</div>
   <div class="gp-row">${D.parts.map((p,i)=>{ const t=ptTotals(p.id), due=t.earned+t.adj, pr=due>0?t.paid/due*100:0, col=cols[i%cols.length]; return `<div class="gp3">
     <div class="gp3-top" onclick="openPartnerDetail('${p.id}')"><span class="gp3-av" style="background:${col}">${esc((p.name||'?').trim().charAt(0))}</span><span class="gp3-n">${esc(p.name)}</span><span class="pill wholesale">${pctTxt(p.pct)}</span></div>
-    <div class="gp3-mid"><div><small>صافي حصته بهذي الفترة</small><b class="gp3-v ${p.net>=0?'pos':'neg'}">${money(p.net)}</b></div>${ptRing(pr,col,'مستلم')}</div>
-    <div class="gp3-st"><div><small>📣 دفع للإعلانات</small><b class="neg">${money(p.ads)}</b></div><div><small>👤 ساهم بالموظفين${PS().empDeduct?'':' (للعلم)'}</small><b class="${PS().empDeduct?'neg':''}">${money(p.exp)}</b></div><div><small>المستلم</small><b>${money(t.paid)}</b></div><div><small>المتبقي له</small><b class="${t.remaining>0?'neg':'pos'}">${money(t.remaining)}</b></div></div>
+    <div class="gp3-mid"><div><small>صافي حصته بهذي الفترة</small><b class="gp3-v ${p.net>=0?'pos':'neg'}">${money(p.net)}</b></div></div>
+    <div class="gp3-st gp3-st3"><div><small>💰 الأرباح</small><b>${money(p.gross)}</b></div><div><small>📣 الإعلانات</small><b class="neg">${money(p.ads)}</b></div><div><small>👤 الموظفين${PS().empDeduct?'':' (للعلم)'}</small><b class="${PS().empDeduct?'neg':''}">${money(p.exp)}</b></div></div>
     <div class="gp3-b"><button type="button" class="btn sm primary" onclick="openPartnerPayModal('${p.id}')">💵 تسديد</button><button type="button" class="btn sm" onclick="openPartnerAdjModal('${p.id}',null,'sub')">➖ خصم</button><button type="button" class="btn sm" onclick="openPartnerAdjModal('${p.id}',null,'add')">➕ إضافة</button></div></div>`; }).join('')}</div></div></div>`;
 }
 function goalCardHtml(D){
