@@ -1082,7 +1082,7 @@ const STORAGE_KEY = 'setr_erp_state_v1';
    أول مرة ينقل الموقع بياناتك من main إلى main2 تلقائياً */
 const FIRESTORE_DOC = 'erp_state/main2';
 const LEGACY_FIRESTORE_DOC = 'erp_state/main';
-const BUILD_ID='b20261201b'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
+const BUILD_ID='b20261222b'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
 const DEVICE_ID = (()=>{ try{ let d = localStorage.getItem('str_device'); if(!d){ d = Math.random().toString(36).slice(2,7); localStorage.setItem('str_device', d); } return d; }catch(e){ return 'dev'; } })();
 let lastSeenRev = null;
 const hasCloudStorage = (typeof window.storage !== 'undefined' && window.storage !== null);
@@ -1272,7 +1272,7 @@ function showSyncBadge(ok){
     document.body.appendChild(el);
   }
   const d = new Date(), p2 = n=>String(n).padStart(2,'0');
-  el.textContent = ok==='saving' ? '⏳ جاري الحفظ…' : ('☁️ ' + CLIENT_VERSION + ' · تأكد الحفظ بالسيرفر ' + p2(d.getHours()) + ':' + p2(d.getMinutes()));
+  el.textContent = ok==='local' ? '💾 محفوظ عندك · جاري الرفع…' : ok==='saving' ? '☁️ جاري الرفع للسحابة…' : ('✅ محفوظ بالسحابة ' + p2(d.getHours()) + ':' + p2(d.getMinutes()));
   const si=document.getElementById('syncInfo'); if(si) si.textContent=el.textContent;
 }
 function showSaveBanner(){
@@ -1286,15 +1286,23 @@ function showSaveBanner(){
   }
   el.innerHTML = '<span>⚠️ آخر تغييراتك ما انحفظت بالسحابة ('+esc(saveFailure.code)+') — '+esc(saveFailure.why)+' — لا تغلقين الصفحة.</span><span>'+(saveFailure.code==='wipe-guard'?'<button class="btn sm danger" style="min-height:30px" onclick="window._allowShrink=true;saveState()">حفظ رغم ذلك</button> ':'')+'<button class="btn sm" style="min-height:30px" onclick="saveState()">إعادة المحاولة</button> <button class="btn sm ghost" style="min-height:30px" onclick="saveFailure=null;showSaveBanner()">إخفاء</button></span>';
 }
+let _saveT=null;
+function persistLocal(){ try{ IDB.put('pending',{t:Date.now(),base:syncBaseJSON,state:JSON.stringify(state)}); }catch(e){} }
 function saveState(){
+  if(!firebaseReady) return _doSave();
+  if(window._loadFailed) return _doSave();
+  localRev++; saveQueued=true; persistLocal(); showSyncBadge('local');
+  clearTimeout(_saveT); _saveT=setTimeout(()=>{ _saveT=null; _doSave(); },120);
+}
+function flushSave(){ if(_saveT){ clearTimeout(_saveT); _saveT=null; _doSave(); } }
+function _doSave(){
   if(firebaseReady){
     if(window._loadFailed){ saveFailure = {code:'load-failed', why:'ما انحمّلت بياناتك من السحابة فمنعت الحفظ حتى ما تنمسح بياناتك. حدّثي الصفحة (Ctrl+Shift+R) وتأكدي من الإنترنت'}; showSaveBanner(); return; }
-    localRev++;
     pendingSaves++; saveQueued = true; showSyncBadge('saving');
     saveChain = saveChain.then(async ()=>{
       try{
         await firebaseUserReady;
-        const snapNow = JSON.stringify(state);
+        const snapNow = JSON.stringify(state), snapRev = localRev;
         const packed = await packStateForCloud();
         lastSavedBytes = JSON.stringify(packed).length;
         packed._savedAt = Date.now() + '-' + Math.random().toString(36).slice(2,8);
@@ -1312,16 +1320,9 @@ function saveState(){
           }
           tx.set(ref, packed);
         }), new Promise((_,rej)=>setTimeout(()=>{ const x=new Error('no response from Firebase'); x.code='timeout'; rej(x); }, 12000))]);
-        // نقرأ من السيرفر نفسه للتأكد إن التغيير فعلاً انحفظ ولا أحد كتب فوقه
-        const back = await ref.get({source:'server'});
+        // المعاملة (transaction) تأكيد كافٍ إن الكتابة تمت — ما نحتاج قراءة ثانية
         lastSeenRev = packed._savedAt;
-        if(!back.exists){ const x=new Error('doc missing after save'); x.code='verify-failed'; throw x; }
-        if(back.data()._savedAt !== packed._savedAt){
-          // لو الكاتب الأخير جهازك نفسه (حفظ أحدث) فهذا طبيعي؛ فقط جهاز ثاني يعتبر تعارض
-          const by = String(back.data()._by||'');
-          lastSeenRev = back.data()._savedAt;
-        }
-        saveFailure = null; conflictRetries = 0; forceSaveNext = false; syncBaseJSON = snapNow; window._allowShrink = false; try{ dailySnapshot(packed).catch(e=>console.error('snapshot failed',e)); localMirror(snapNow); AB.sched(); }catch(e){}
+        saveFailure = null; conflictRetries = 0; forceSaveNext = false; syncBaseJSON = snapNow; window._allowShrink = false; try{ if(snapRev===localRev && !_saveT) IDB.del('pending'); }catch(e){} try{ dailySnapshot(packed).catch(e=>console.error('snapshot failed',e)); localMirror(snapNow); AB.sched(); }catch(e){}
         showSyncBadge(true);
       }catch(e){
         console.error('firestore save failed', e);
@@ -1336,10 +1337,10 @@ function saveState(){
               state = mergeStates(base, loc, srv); tsMigrate(); syncBaseJSON = JSON.stringify(srv);
             }
           }catch(e2){ console.error('merge failed', e2); }
-          saveFailure = null; pendingSaves--; saveQueued = pendingSaves>0; showSaveBanner(); render();
+          saveFailure = null; pendingSaves--; saveQueued = pendingSaves>0 || !!_saveT; showSaveBanner(); render();
           conflictRetries++;
-          if(conflictRetries<=4){ saveState(); }
-          else { forceSaveNext = true; conflictRetries = 0; saveState(); }
+          if(conflictRetries<=4){ _doSave(); }
+          else { forceSaveNext = true; conflictRetries = 0; _doSave(); }
           return;
         }
         const code = (e && (e.code||e.message)) || 'unknown';
@@ -1353,7 +1354,7 @@ function saveState(){
                   : 'تحقق من الاتصال بالإنترنت';
         saveFailure = {code, why};
       }
-      pendingSaves--; saveQueued = pendingSaves>0;
+      pendingSaves--; saveQueued = pendingSaves>0 || !!_saveT;
       showSaveBanner();
     });
     return;
@@ -1367,7 +1368,9 @@ function saveState(){
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
   }
 }
-window.addEventListener('beforeunload',e=>{ if(saveQueued||saveFailure){ e.preventDefault(); e.returnValue=''; return ''; } });
+window.addEventListener('beforeunload',e=>{ flushSave(); if(saveFailure){ e.preventDefault(); e.returnValue=''; return ''; } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushSave(); });
+window.addEventListener('pagehide',flushSave);
 /* real-time sync across devices/tabs when using Firebase */
 function attachFirestoreSync(){
   if(!firebaseReady) return;
@@ -5180,7 +5183,7 @@ function closePartnerMonth(ym){
 }
 function ptCloseBannerHtml(){
   try{
-    const P=PS(), cur=thisMonth(), pm=ymAdd(cur,-1); if(P.closes.find(c=>c.month===pm)) return '';
+    const P=PS(), cur=thisMonth(), pm=ymAdd(cur,-1); if(new Date().getDate()<8) return ''; if(P.closes.find(c=>c.month===pm)) return '';
     const D=pageData(pm+'-01',pm+'-31'); if(!D.ordersAll && !D.ads) return '';
     if(P.resetAt && pm+'-31'<P.resetAt) return '';
     return `<div class="cl-bn"><div><b>🔒 ${monthLabelAr(pm)} جاهز للإقفال</b><small>صافي ${money(D.net)} · ${D.ordersN} طلب — راجع الأرقام وأقفل بخطوة وحدة</small></div><button class="btn primary" onclick="closePartnerMonth('${pm}')">راجع وأقفل</button></div>`;
@@ -5355,7 +5358,7 @@ function buildAlertsRaw(){
   const lateW=state.debts.map(d=>{ const t=debtTotals(d.id); const last=[d.date,...state.debtPayments.filter(p=>p.debtId===d.id).map(p=>p.date)].sort().pop(); return {d,rem:t.remaining,age:dayDiff(last,today)}; }).filter(x=>x.rem>0 && x.age>A.lateDays);
   if(lateW.length) out.push({id:cm+':wdebt',kind:'bad',ic:'📒',t:`تأخر تسديد ${lateW.length} دين علينا`,d:`إجمالي ${money(lateW.reduce((s,x)=>s+x.rem,0))} — أقدمها من ${Math.max(...lateW.map(x=>x.age))} يوم`,go:'debts'});
   try{ const D0=pageData(cm+'-01',cm+'-31'), ra=retRateInfo(D0); if(ra.over) out.push({id:cm+':retrate',kind:'bad',ic:'↩️',t:`نسبة الرجوع ${ra.rateTxt}% (الحد ${A.retRate}%)`,d:`${D0.retOrders} طلب راجع من ${D0.ordersAll}${ra.topModel?' — أكثر موديل: '+ra.topModel.name+' ('+ra.topModel.n+')':''}${ra.topReason?' — أكثر سبب: '+ra.topReason.name:''}`,go:'partnership'}); }catch(e){}
-  try{ const P=PS(), D=pageData(pm+'-01',pm+'-31'); if(D.orders>0 && !P.closes.find(c=>c.month===pm)) out.push({id:cm+':close',kind:'info',ic:'🔒',t:'شهر الشراكة السابق غير مقفل',d:`${monthLabelAr(pm)} فيه ${D.orders} بيع بالصفحة وما انقفل بعد`,go:'partnership'}); }catch(e){}
+  try{ const P=PS(), D=pageData(pm+'-01',pm+'-31'); if(new Date().getDate()>=8 && D.orders>0 && !P.closes.find(c=>c.month===pm)) out.push({id:cm+':close',kind:'info',ic:'🔒',t:'شهر الشراكة السابق غير مقفل',d:`${monthLabelAr(pm)} فيه ${D.orders} بيع بالصفحة وما انقفل بعد`,go:'partnership'}); }catch(e){}
   try{ const fr=addDaysISO(today,-29), byM={}, byR={};
     (state.returns||[]).forEach(r=>{ if((r.date||'')>=fr){ const m=r.product||'—', k=normReason(r.reason); byM[m]=(byM[m]||0)+1; byR[k]=(byR[k]||0)+1; } });
     Object.entries(byM).filter(([,n])=>n>=A.retRepeat).sort((a,b)=>b[1]-a[1]).slice(0,3).forEach(([k,n])=>out.push({id:cm+':retm:'+k+':'+n,kind:'bad',ic:'🛑',t:'موديل يتكرر رجوعه: '+k,d:`رجع ${n} مرات خلال آخر 30 يوم — راجع المقاس أو الجودة قبل ما تكمل إنتاجه`,go:'partnership'}));
@@ -5943,39 +5946,71 @@ function empStats(E){
 function empsTotal(){ const list=PS().emps.map(e=>empStats(e)); return {list,remaining:list.reduce((a,x)=>a+x.remaining,0),mPieces:list.reduce((a,x)=>a+x.mPieces,0),mDue:list.reduce((a,x)=>a+x.mDue,0),paid:list.reduce((a,x)=>a+x.mPaid,0)}; }
 function axAv(n){ const c=['#111','#2563eb','#c58a00','#0d9488','#c2410c','#7c3aed'], t=String(n||'?').trim(); let h=0; for(const ch of t) h=(h*31+ch.charCodeAt(0))%997; return `<span class="ax-av" style="background:${c[h%c.length]}">${esc(t.charAt(0)||'?')}</span>`; }
 function axHero(o){ return `<div class="ax-hero"><div class="ax-hero-t"><span>${o.title}</span>${o.btn||''}</div><div class="ax-big">${o.big}</div><div class="ax-sub">${o.sub||''}</div>${(o.parts&&o.parts.length)?`<div class="ax-parts">${o.parts.map(p=>`<div${p.click?` class="ax-tile" role="button" tabindex="0" onclick="${p.click}"`:''}><small>${p.n}</small><b>${p.v}</b>${p.s?`<em>${p.s}</em>`:''}</div>`).join('')}</div>`:''}</div>`; }
+const fridayOf=iso=>{ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()-((d.getDay()+2)%7)); return isoOfDate(d); };
+function empWeek(E){
+  if(typeof E==='string') E=empById(E); if(!E) return null;
+  const today=todayISO(), wks=E.weeks||[], last=wks[wks.length-1]||null, rate=num(E.rate), skip=new Set(E.skip||[]);
+  let start=last?last.to:fridayOf(today); if(!last&&E.from&&E.from>start) start=E.from;
+  const inP=(d,ca)=>!!d && d<=today && (last ? (d>last.to || (d===last.to && String(ca||'')>String(last.cut||''))) : d>=start);
+  const ls=state.sales.filter(x=>(x.channel||'shop')==='page' && x.customerType!=='wholesale' && !skip.has(x.id) && (!E.from||x.date>=E.from) && inP(x.date,x.createdAt));
+  const pieces=ls.reduce((a,x)=>a+num(x.quantity),0);
+  const rs=(state.returns||[]).filter(r=>(r.channel||'shop')==='page' && r.customerType!=='wholesale' && !skip.has(r.saleId) && (!E.from||(r.saleDate||r.date)>=E.from));
+  const ret=rs.filter(r=>inP(r.saleDate||r.date,'')).reduce((a,r)=>a+num(r.qty),0);
+  const prevRet=rs.filter(r=>inP(r.date,r.createdAt) && !inP(r.saleDate||r.date,'')).reduce((a,r)=>a+num(r.qty),0);
+  const net=pieces-prevRet;
+  return {E,start,today,last,wks,rate,ls,pieces,ret,prevRet,net,due:net*rate};
+}
+function openEmpWeekPay(eid){
+  const W=empWeek(eid); if(!W) return; const E=W.E;
+  openModal({title:'💵 دفع — '+E.name,bodyHtml:`<div class="rule-box" style="margin-bottom:12px;">من <b>${esc(W.start)}</b> إلى <b>${esc(W.today)}</b><br>قطع واصلة: <b>${W.pieces}</b>${W.prevRet?` · راجع من أسابيع سابقة: <b class="neg">−${W.prevRet}</b>`:''} × ${money(W.rate)} = <b>${money(W.due)}</b></div>
+    <div class="form-row"><label>المبلغ اللي تدفعه</label><input type="number" id="f_amount" value="${Math.max(0,W.due)}"></div>
+    <div class="form-row"><label>ملاحظات (اختياري)</label><input type="text" id="f_notes" value=""></div>
+    <div class="hint">بعد الدفع تتصفر الأرقام ويبدي أسبوع جديد، والأسبوع هذا يبقى بسجل «الأسابيع السابقة».</div>`,
+  onSave(){
+    const amount=num(document.getElementById('f_amount').value); if(amount<0) return toast('المبلغ غير صحيح');
+    const W2=empWeek(eid), today=todayISO(), id=uid(), note=document.getElementById('f_notes').value.trim();
+    E.weeks=E.weeks||[]; E.pays=E.pays||[];
+    E.weeks.push({id,from:W2.start,to:today,cut:new Date().toISOString(),pieces:W2.pieces,ret:W2.ret,prevRet:W2.prevRet,rate:W2.rate,due:W2.due,paid:amount,note});
+    E.pays.push({id:uid(),amount,date:today,note:'أسبوع '+W2.start+' ← '+today+(note?' · '+note:''),wk:id});
+    saveState(); closeModal(); render(); toast('✅ تم الدفع وبدأ أسبوع جديد');
+  }});
+  document.getElementById('modalSaveBtn').textContent='دفع';
+}
+function undoEmpWeek(eid){
+  const E=empById(eid), w=(E.weeks||[])[(E.weeks||[]).length-1]; if(!w) return;
+  askConfirm('تتراجع عن دفع الأسبوع ('+w.from+' ← '+w.to+')؟ يرجع الأسبوع مفتوح وينحذف التسديد المرتبط به.',()=>{
+    E.weeks=E.weeks.filter(x=>x.id!==w.id); E.pays=(E.pays||[]).filter(p=>p.wk!==w.id); saveState(); render(); toast('تم التراجع');
+  },{title:'تراجع عن الدفع',yesLabel:'تراجع'});
+}
 function renderEmployeesPage(){
-  const T=empsTotal(), cm=thisMonth();
-  const hero=axHero({title:'مستحقات الموظفين · '+monthLabelAr(cm),btn:'<button type="button" onclick="openEmpEditModal()">+ موظف</button>',big:money(T.remaining),sub:`${T.list.length} موظف · قطع هذا الشهر ${T.mPieces} · مستحق ${money(T.mDue)} · مسدد ${money(T.paid)}`,parts:T.list.map(S=>({n:esc(S.E.name),v:money(S.remaining)}))});
-  const card=S=>{ const I=empPayInfo(S.E); return `<div class="ax-c" style="cursor:pointer" onclick="currentDetail='emp:${S.E.id}';render();window.scrollTo(0,0)">
-    <div class="ax-c-top"><div class="ax-id">${axAv(S.E.name)}<div><b>${esc(S.E.name)}</b><small>${money(S.rate)} للقطعة · ${esc(I.label)}</small></div></div><span class="pill ${S.remaining>0?'wholesale':'retail'}">${S.remaining>0?'عليه مستحق':'مسدد'}</span></div>
-    <div class="ax-st" style="cursor:default"><div><small>قطع الشهر</small><b>${S.mPieces}</b></div><div><small>مستحق الشهر</small><b>${money(S.mDue)}</b></div><div><small>مسدد الشهر</small><b class="pos">${money(S.mPaid)}</b></div></div>
-    ${S.rMonth?`<div class="ax-roas">↩️ راجع هذا الشهر (مخصوم): <b class="neg">−${S.rMonth} قطعة · ${money(S.rMonthDue)}</b></div>`:''}
-    <div class="ax-roas">القادم: <b>${esc(I.next)}</b> · يبدأ حسابه من <b>${esc(S.E.from||'—')}</b>${Math.round(S.carry)!==0?' · يشمل '+money(S.carry)+' من أشهر سابقة':''}</div>
-    <div class="ax-c-foot" onclick="event.stopPropagation()"><div><span class="ax-roas">المتبقي له</span><b class="ax-rem ${S.remaining>0?'neg':'pos'}">${money(S.remaining)}</b></div><div><button type="button" class="ax-add" onclick="openEmpPayModal('${S.E.id}')">تسديد</button><button type="button" class="ax-ic" title="تعديل" onclick="openEmpEditModal('${S.E.id}')">✏️</button><button type="button" class="ax-ic" title="تصفير الحساب" onclick="resetEmp('${S.E.id}')">🧹</button><button type="button" class="ax-ic" title="حذف" onclick="deleteEmp('${S.E.id}')">🗑</button></div></div></div>`; };
-  return `<div class="page-head"><div><h1>موظفو الصفحة</h1><div class="desc">كل موظف يستحق أجرة على قطع المفرد اللي تنباع عبر الصفحة من تاريخ بداية حسابه. حساب منفصل، ما يُخصم من أرباح الشركاء.</div></div><div class="btn-row"><button class="btn" onclick="currentDetail=null;render();">← رجوع للشراكة</button></div></div>
+  const list=PS().emps.map(e=>empWeek(e)), tot=list.reduce((a,w)=>a+w.due,0), pcs=list.reduce((a,w)=>a+w.pieces,0);
+  const hero=axHero({title:'مستحقات الموظفين · هذا الأسبوع',btn:'<button type="button" onclick="openEmpEditModal()">+ موظف</button>',big:money(tot),sub:`${list.length} موظف · ${pcs} قطعة واصلة (مفرد)`,parts:list.map(W=>({n:esc(W.E.name),v:money(W.due)}))});
+  const card=W=>{ const E=W.E; return `<div class="ax-c" style="cursor:pointer" onclick="currentDetail='emp:${E.id}';render();window.scrollTo(0,0)">
+    <div class="ax-c-top"><div class="ax-id">${axAv(E.name)}<div><b>${esc(E.name)}</b><small>${money(W.rate)} للقطعة</small></div></div></div>
+    <div class="ax-st" style="cursor:default"><div><small>واصلة</small><b>${W.pieces}</b></div><div><small>راجع منها</small><b class="${W.ret?'neg':''}">${W.ret}</b></div><div><small>استحقاقه</small><b>${money(W.due)}</b></div></div>
+    <div class="ax-c-foot" onclick="event.stopPropagation()"><div><span class="ax-roas">آخر دفع</span><b>${W.last?esc(W.last.to):'—'}</b></div><div><button type="button" class="ax-add" onclick="openEmpWeekPay('${E.id}')">💵 دفع</button><button type="button" class="ax-ic" title="تعديل" onclick="openEmpEditModal('${E.id}')">✏️</button></div></div></div>`; };
+  return `<div class="page-head"><div><h1>موظفو الصفحة</h1><div class="desc">الحساب أسبوعي (جمعة ← خميس) على قطع المفرد الواصلة. حساب منفصل، ما يُخصم من أرباح الشركاء.</div></div><div class="btn-row"><button class="btn" onclick="currentDetail=null;render();">← رجوع</button></div></div>
   ${hero}
   <div class="ax-h"><h2>👤 الموظفون</h2></div>
-  <div class="ax-grid">${T.list.length?T.list.map(card).join(''):'<div class="ax-empty">ما اكو موظفين بعد. اضغط «+ موظف» من البطاقة السوداء.</div>'}</div>`;
+  <div class="ax-grid">${list.length?list.map(card).join(''):'<div class="ax-empty">ما اكو موظفين بعد. اضغط «+ موظف» من البطاقة السوداء.</div>'}</div>`;
 }
 function renderEmployeeDetail(id){
-  const S=empStats(id); if(!S){ currentDetail='emps'; return renderEmployeesPage(); }
-  const E=S.E, pays=(E.pays||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
-  const ls=S.ls.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
-  return `<div class="page-head"><div><h1>${esc(E.name)} <span class="pill retail">موظف</span> <span class="pill wholesale">${money(S.rate)} للقطعة</span></h1><div class="desc">يستحق أجرة على كل قطعة مفرد تنباع عبر الصفحة. حساب منفصل — ما يُخصم من أرباح الشركاء.</div></div><button class="btn" onclick="currentDetail='emps';render();">← رجوع للموظفين</button></div>
-  <div class="grid stats">${statCard('المتبقي له',money(S.remaining),S.remaining>0?'neg':'pos',Math.round(S.carry)!==0?'يشمل '+money(S.carry)+' من أشهر سابقة':'المستحق − المسدد',true)}${statCard('قطع هذا الشهر',S.mPieces+' قطعة','accent',S.mOrders+' طلب · يبدأ من صفر كل شهر')}${statCard('مستحق هذا الشهر',money(S.mDue),'',S.mPieces+' × '+money(S.rate))}${statCard('مسدد هذا الشهر',money(S.mPaid),'pos')}</div>
-  <div class="grid stats" style="margin-top:10px">${statCard('طلباته هذا الشهر',S.mOrdN+' طلب','accent','من '+S.mOrdTotal+' كلي · '+S.mRetOrd+' راجع')}${statCard('رواجع هذا الشهر',S.mRetPcs+' قطعة',S.mRetPcs?'neg':'',S.mRetPcs?'ما تنحسب بأجرته':'ما اكو رواجع')}${statCard('كل طلباته',S.ordAllN+' طلب','','من '+S.ordTotalAll+' كلي منذ بداية حسابه')}${statCard('كل رواجعه',S.retOrdAll+' طلب',S.retOrdAll?'neg':'',S.rAll+' قطعة')}</div>
-  <div class="rule-box" style="margin:10px 0 0;">📅 موعد تسليم الراتب: <b>${esc(empPayText(E))}</b> — يجيك إشعار 🔔 قبل الموعد بيوم ويبقى 5 أيام.${S.rMonth?`<br>↩️ راجع هذا الشهر: <b>${S.rMonth} قطعة</b> انخصمت من أجرته تلقائياً (${money(S.rMonthDue)}) — الأجرة تنحسب فقط على اللي انباع وبقى.`:''}</div>
-  <div class="hint" style="margin:8px 0 0;">يبدأ حسابه من ${esc(E.from||'—')} — المبيعات قبل هذا التاريخ ما تنحسب له.${S.excl?` · ${S.excl} بيع جملة بالصفحة ما يحسب له (الأجرة على المفرد فقط)`:''}</div>
-  <div class="btn-row" style="margin:20px 0 6px;"><button class="btn primary" onclick="openEmpPayModal('${E.id}')">+ تسديد مبلغ له</button><button class="btn" onclick="openEmpEditModal('${E.id}')">✏️ تعديل الاسم والأجرة</button><button class="btn" onclick="resetEmp('${E.id}')">🧹 تصفير الحساب</button><button class="btn danger" onclick="deleteEmp('${E.id}')">🗑 حذف الحساب</button></div>
-  <div class="section-title"><span class="ic">🗓</span> الأشهر</div>
-  <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>القطع</th><th>المستحق</th><th>المسدد</th><th>المتبقي</th></tr></thead><tbody>
-  ${S.months.length?S.months.map(x=>`<tr><td><b>${monthLabelAr(x.m)}</b></td><td class="num">${x.pieces}</td><td class="num">${money(x.due)}</td><td class="num pos">${money(x.paid)}</td><td class="num ${x.due-x.paid>0?'neg':'pos'}">${money(x.due-x.paid)}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="5">ما اكو بيانات بعد</td></tr>'}</tbody></table></div>
-  <div class="section-title"><span class="ic">💵</span> التسديدات</div>
-  <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th><th></th></tr></thead><tbody>
-  ${pays.length?pays.map(p=>`<tr><td class="muted">${esc(p.date)}${E.from&&p.date<E.from?' <span class="pill retail">قبل التصفير</span>':''}</td><td class="num pos">${money(p.amount)}</td><td class="muted">${esc(p.note||'—')}</td><td><div class="btn-row"><button class="btn sm ghost" onclick="openEmpPayModal('${E.id}','${p.id}')">تعديل</button><button class="btn sm danger" onclick="deleteEmpPay('${E.id}','${p.id}')">حذف</button></div></td></tr>`).join(''):'<tr class="empty-row"><td colspan="4">لا توجد تسديدات</td></tr>'}</tbody></table></div>
-  <div class="section-title"><span class="ic">📦</span> قطع المفرد المحتسبة له (آخر 60)</div>
-  <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الموديل</th><th>الزبون</th><th>القطع</th><th>أجرتها</th></tr></thead><tbody>
-  ${ls.length?ls.map(s=>`<tr><td class="muted">${esc(s.date)}</td><td>${esc(saleProductLabel(s))}</td><td>${esc(s.customerName||'—')}</td><td class="num">${num(s.quantity)}</td><td class="num">${money(num(s.quantity)*S.rate)}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="5">ما اكو مبيعات مفرد محتسبة</td></tr>'}</tbody></table></div>`;
+  const W=empWeek(id); if(!W){ currentDetail='emps'; return renderEmployeesPage(); }
+  const E=W.E, S=empStats(E), dl=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-IQ',{weekday:'short',day:'numeric',month:'short'}); }catch(_){ return d; } };
+  const hero=axHero({title:'هذا الأسبوع · من '+dl(W.start)+' إلى اليوم',btn:`<button type="button" onclick="openEmpWeekPay('${E.id}')">💵 دفع</button>`,big:money(W.due),sub:W.pieces+' قطعة واصلة × '+money(W.rate),
+    parts:[{n:'✓ واصلة',v:String(W.pieces)+' قطعة'},{n:'↩ راجع منها',v:String(W.ret)+' قطعة',s:W.ret?'مخصومة تلقائياً':''},...(W.prevRet?[{n:'راجع من أسبوع سابق',v:'−'+W.prevRet+' قطعة',s:money(W.prevRet*W.rate)}]:[]),{n:'استحقاقه',v:money(W.due)}]});
+  const wk=W.wks.slice().reverse();
+  const pays=(E.pays||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="page-head"><div><h1>${esc(E.name)} <span class="pill wholesale">${money(W.rate)} للقطعة</span></h1><div class="desc">يستحق أجرة على قطع المفرد الواصلة فقط (الجملة ما تنحسب). الحساب أسبوعي من الجمعة للخميس.</div></div><button class="btn" onclick="currentDetail='emps';render();">← رجوع</button></div>
+  ${hero}
+  <div class="ax-h" style="margin-top:22px"><h2>🗓 الأسابيع السابقة</h2></div>
+  ${wk.length?`<div class="ax-day"><div class="ax-day-l">${wk.map((w,i)=>`<div class="ax-r"><div class="ax-r-n"><b>${esc(dl(w.from))} ← ${esc(dl(w.to))}</b><small>${w.pieces} قطعة${w.ret?' · راجع '+w.ret:''}${w.prevRet?' · −'+w.prevRet+' من أسبوع سابق':''} · المستحق ${money(w.due)}${w.note?' · '+esc(w.note):''}</small></div><b class="ax-r-a">${money(w.paid)}</b><div class="ax-r-b">${i===0?`<button type="button" title="تراجع عن الدفع" onclick="undoEmpWeek('${E.id}')">↩</button>`:''}</div></div>`).join('')}</div></div>`:'<div class="ax-empty">ما اكو أسابيع مدفوعة بعد. أول ما تضغط «دفع» ينحفظ الأسبوع هنا.</div>'}
+  <details class="pt-sec" style="margin-top:18px"><summary>📦 قطع هذا الأسبوع (${W.ls.length})</summary>
+  <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الموديل</th><th>الزبون</th><th>القطع</th></tr></thead><tbody>${W.ls.length?W.ls.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td class="muted">${esc(x.date)}</td><td>${esc(saleProductLabel(x))}</td><td>${esc(x.customerName||'—')}</td><td class="num">${num(x.quantity)}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="4">ما اكو قطع بعد</td></tr>'}</tbody></table></div></details>
+  <details class="pt-sec" style="margin-top:10px"><summary>🗄 السجل القديم (أشهر وتسديدات سابقة)</summary>
+  <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>القطع</th><th>المستحق</th><th>المسدد</th></tr></thead><tbody>${S.months.length?S.months.map(x=>`<tr><td><b>${monthLabelAr(x.m)}</b></td><td class="num">${x.pieces}</td><td class="num">${money(x.due)}</td><td class="num pos">${money(x.paid)}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="4">لا شي</td></tr>'}</tbody></table></div>
+  <div class="table-wrap" style="margin-top:8px"><table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>ملاحظات</th><th></th></tr></thead><tbody>${pays.length?pays.map(p=>`<tr><td class="muted">${esc(p.date)}</td><td class="num pos">${money(p.amount)}</td><td class="muted">${esc(p.note||'—')}</td><td>${p.wk?'':`<button class="btn sm danger" onclick="deleteEmpPay('${E.id}','${p.id}')">حذف</button>`}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="4">لا شي</td></tr>'}</tbody></table></div></details>
+  <div class="btn-row" style="margin:18px 0 6px;"><button class="btn" onclick="openEmpEditModal('${E.id}')">✏️ تعديل الاسم والأجرة</button><button class="btn danger" onclick="deleteEmp('${E.id}')">🗑 حذف الموظف</button></div>`;
 }
 function openEmpPayModal(eid,payId){
   const S=empStats(eid); if(!S) return; const E=S.E, it=payId?E.pays.find(x=>x.id===payId):null;
@@ -6469,25 +6504,28 @@ const AUDIT_SPECS = [
 ];
 let _auditSnap = null;
 function deviceName(){ try{ return (localStorage.getItem('str_devname')||'').trim(); }catch(e){ return ''; } }
-function setDeviceName(v){ try{ localStorage.setItem('str_devname',String(v||'').trim()); }catch(e){} try{ const st=state.settings||(state.settings={}); if(st.revoked) delete st.revoked[DEVICE_ID]; }catch(e){} devRegistry(true); }
+function setDeviceName(v){ try{ localStorage.setItem('str_devname',String(v||'').trim()); }catch(e){} try{ const st=state.settings||(state.settings={}); if(st.revoked&&st.revoked[DEVICE_ID]){ delete st.revoked[DEVICE_ID]; saveState(); } }catch(e){} devRegistry(true); }
 function devPlat(){ const u=navigator.userAgent||''; const os=/Android/i.test(u)?'أندرويد':/iPhone|iPad/i.test(u)?'آيفون/آيباد':/Windows/i.test(u)?'ويندوز':/Mac/i.test(u)?'ماك':/Linux/i.test(u)?'لينكس':'جهاز'; const br=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox\//.test(u)?'Firefox':''; return os+(br?' · '+br:''); }
 function auditBy(){ return deviceName() || ('جهاز ' + DEVICE_ID); }
-function devRegistry(force,off){ try{ if(!state) return; const st=state.settings||(state.settings={}); st.devices=st.devices||{};
-  if(st.revoked&&st.revoked[DEVICE_ID]){ try{ localStorage.removeItem('str_devname'); }catch(e){} if(st.devices[DEVICE_ID]){ delete st.devices[DEVICE_ID]; saveState(); } if(!window._devPrompting) devPrompt(); return; }
-  const cur=st.devices[DEVICE_ID]||{}, now=Date.now(), nm=auditBy(), on=!off;
-  if(force||off||cur.name!==nm||cur.ver!==CLIENT_VERSION||cur.on!==on||now-(cur.last||0)>110000){ st.devices[DEVICE_ID]={name:nm,last:now,ver:CLIENT_VERSION,plat:devPlat(),on}; saveState(); } }catch(e){ console.error('devRegistry',e); } }
+const PRES_DOC='erp_state/presence2'; let PRES={};
+function presenceWrite(off){ try{ if(!firebaseReady||!db) return; db.doc(PRES_DOC).set({[DEVICE_ID]:{name:auditBy(),last:Date.now(),ver:CLIENT_VERSION,plat:devPlat(),on:!off}},{merge:true}).catch(()=>{}); }catch(e){} }
+function presenceAttach(){ try{ if(!firebaseReady||!db) return; firebaseUserReady.then(()=>db.doc(PRES_DOC).onSnapshot(d=>{ PRES=d.exists?d.data():{}; const ae=document.activeElement; if(currentPage==='settings' && !(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))) render(); },()=>{})); }catch(e){} }
+let _presT=0;
+function devRegistry(force,off){ try{ if(!state) return; const st=state.settings||(state.settings={});
+  if(st.revoked&&st.revoked[DEVICE_ID]){ try{ localStorage.removeItem('str_devname'); }catch(e){} try{ db.doc(PRES_DOC).update({[DEVICE_ID]:firebase.firestore.FieldValue.delete()}).catch(()=>{}); }catch(e){} if(!window._devPrompting) devPrompt(); return; }
+  const now=Date.now(); if(!force&&!off&&now-_presT<110000) return; _presT=now; presenceWrite(off); }catch(e){ console.error('devRegistry',e); } }
 function deleteDevice(id){
   if(id===DEVICE_ID) return toast('هذا جهازك الحالي، ما تكدر تحذفه');
-  const d=((state.settings.devices||{})[id])||{};
+  const d=PRES[id]||{};
   askConfirm('تحذف «'+(d.name||id)+'» من القائمة؟ إذا رجع يفتح النظام يطلب منه يكتب اسم جديد. حركاته القديمة تبقى بالسجل.',()=>{
-    const st=state.settings; st.revoked=st.revoked||{}; st.revoked[id]=Date.now(); if(st.devices) delete st.devices[id]; saveState(); render(); toast('تم حذف الجهاز');
+    const st=state.settings; st.revoked=st.revoked||{}; st.revoked[id]=Date.now(); try{ db.doc(PRES_DOC).update({[id]:firebase.firestore.FieldValue.delete()}).catch(()=>{}); }catch(e){} delete PRES[id]; saveState(); render(); toast('تم حذف الجهاز');
   },{title:'حذف جهاز',yesLabel:'حذف'});
 }
 function devPrompt(){
   window._devPrompting=true;
   openModal({title:'💻 سمّي هذا الجهاز',bodyHtml:`<div class="muted" style="font-size:13px;line-height:1.8;margin-bottom:10px">كل جهاز له اسمه الخاص (مثلاً «حاسبة أحمد» أو «حاسبة المعمل» أو «موبايل أحمد»). كل بيع وتعديل وحذف ينكتب باسم الجهاز اللي سواه، حتى تعرف منين صار الشغل.</div><div class="form-row"><label>اسم هذا الجهاز</label><input type="text" id="dv_n" value="" placeholder="مثال: حاسبة المعمل" autofocus></div>`,onSave(){ const v=document.getElementById('dv_n').value.trim(); if(!v) return toast('اكتب اسم للجهاز'); setDeviceName(v); window._devPrompting=false; closeModal(); render(); toast('✅ هذا الجهاز صار باسم «'+v+'»'); }});
 }
-function devBoot(){ if(!deviceName()) devPrompt(); else devRegistry(true);
+function devBoot(){ presenceAttach(); if(!deviceName()) devPrompt(); else devRegistry(true);
   setInterval(()=>{ if(document.visibilityState==='visible') devRegistry(false); },2*60*1000);
   document.addEventListener('visibilitychange',()=>{ if(!deviceName()) return; if(document.visibilityState==='hidden') devRegistry(true,true); else devRegistry(true); });
   window.addEventListener('pagehide',()=>{ if(deviceName()) devRegistry(true,true); }); }
@@ -6573,7 +6611,7 @@ function renderDebtLog(){
       : `<tr class="empty-row"><td colspan="4">ما كو تعديلات مسجلة بعد. أي إضافة أو تعديل بالديون ينكتب هنا.</td></tr>`}</tbody></table></div>`;
 }
 function deviceCard(){
-  const D=(state.settings&&state.settings.devices)||{}, now=Date.now();
+  const D=PRES||{}, now=Date.now();
   const rows=Object.keys(D).map(k=>({id:k,...D[k]})).sort((a,b)=>(b.last||0)-(a.last||0));
   return `<div class="section-title">💻 أجهزة النظام</div>
   <div class="card" style="max-width:560px;"><div class="form-row"><label>اسم هذا الجهاز — يظهر بالسجل مع كل عملية</label>
@@ -6937,7 +6975,7 @@ function backupCenterCard(){
 }
 let actF={period:'m:'+thisMonth(),dev:'ALL',act:'ALL',grp:'ALL',q:'',panel:null};
 function isoLocal(d){ return ymOfDate(d)+'-'+pad2(d.getDate()); }
-function actDevInfo(name){ const D=(state.settings&&state.settings.devices)||{}; const k=Object.keys(D).find(x=>D[x].name===name); return k?D[k]:null; }
+function actDevInfo(name){ const D=PRES||{}; const k=Object.keys(D).find(x=>D[x].name===name); return k?D[k]:null; }
 function actRows(){
   const now=new Date(), today=isoLocal(now), wk=isoLocal(new Date(now.getTime()-6*864e5)), mo=today.slice(0,7);
   return (state.opsLog||[]).slice().reverse().filter(e=>{
@@ -6960,7 +6998,7 @@ function renderSafety(){
   const byDev={}; tAll.forEach(e=>{ const k=e.by||'—'; byDev[k]=(byDev[k]||0)+1; }); window._acDevs=Object.entries(byDev).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   const hero=axHero({title:'حركات اليوم',big:tAll.length+' حركة',sub:tAll.length?`${cA('إضافة')} إضافة · ${cA('تعديل')} تعديل · ${cA('حذف')} حذف`:'ما صارت حركات اليوم',
     parts:window._acDevs.slice(0,4).map((k,i)=>({n:'💻 '+(k==='—'?'بدون اسم جهاز':k),v:byDev[k]+' حركة',click:`actF.dev=window._acDevs[${i}];actF.period='today';render()`}))});
-  const devSet=new Set(); (state.opsLog||[]).forEach(e=>devSet.add(e.by||'—')); Object.values((state.settings&&state.settings.devices)||{}).forEach(d=>d.name&&devSet.add(d.name));
+  const devSet=new Set(); (state.opsLog||[]).forEach(e=>devSet.add(e.by||'—')); Object.values(PRES||{}).forEach(d=>d&&d.name&&devSet.add(d.name));
   const ic=k=>k==='bad'?'⛔':k==='warn'?'⚠️':'ℹ️';
   const cnt=a=>BASE.filter(e=>a==='ALL'||e.a===a).length;
   const dot=a=>a==='إضافة'?['add','➕']:a==='حذف'?['del','🗑']:['edit','✏️'];
@@ -7131,21 +7169,19 @@ function printDebtReceipt(debtId){
     pays, payTitle:'التسديدات'});
 }
 
-/* ---- زر الإضافة السريعة (+) للديون ---- */
+/* ---- زر الإضافة السريعة (+): بيع جديد / صرف إعلان ---- */
 function buildFab(){
   if(document.getElementById('fab')) return;
   const d = document.createElement('div'); d.id = 'fab'; d.className = 'no-print';
   d.innerHTML = `<div class="fab-menu" id="fabMenu">
-      <button type="button" data-a="cd">🔺 دين زبون جديد</button>
-      <button type="button" data-a="d">🔻 دين علينا جديد</button>
-      <button type="button" data-a="cc">💰 تحصيل من زبون</button>
-      <button type="button" data-a="dp">💸 تسديد دين علينا</button>
+      <button type="button" data-a="sale">🛍 بيع جديد</button>
+      <button type="button" data-a="ad">📣 صرف إعلان</button>
     </div><button type="button" class="fab-btn" id="fabBtn" aria-label="إضافة سريعة">+</button>`;
   document.body.appendChild(d);
   const toggle = f=>{ d.classList.toggle('open', f); };
   document.getElementById('fabBtn').onclick = e=>{ e.stopPropagation(); toggle(!d.classList.contains('open')); };
   document.addEventListener('click', e=>{ if(!d.contains(e.target)) toggle(false); });
-  d.querySelectorAll('.fab-menu button').forEach(b=> b.onclick = ()=>{ toggle(false); ({cd:()=>openCustomerDebtModal(), d:()=>openDebtModal(), cc:quickCollect, dp:quickPay})[b.dataset.a](); });
+  d.querySelectorAll('.fab-menu button').forEach(b=> b.onclick = ()=>{ toggle(false); ({sale:()=>openOrderModal(null,'page'), ad:()=>openExpenseModal(null,'page','إعلانات')})[b.dataset.a](); });
 }
 function quickCollect(){
   const g = groupCustomerDebts(), list = Object.entries(g).map(([n,ds])=>({n, r:customerDebtGroupTotals(ds).remaining})).filter(x=>x.r>0).sort((a,b)=>b.r-a.r);
@@ -7520,7 +7556,7 @@ async function applyPendingMerge(){
   try{ const p=await IDB.get('pending'); if(!p) return; await IDB.del('pending');
     const base=p.base?JSON.parse(p.base):null, loc=JSON.parse(p.state);
     state=mergeStates(base,loc,JSON.parse(JSON.stringify(state))); tsMigrate();
-    setTimeout(()=>{ saveState(); toast('✅ رجّعت تعديلاتك اللي ما انحفظت قبل التحديث'); },900);
+    setTimeout(()=>{ saveState(); toast('✅ رجّعت تعديلاتك اللي ما وصلت للسحابة'); },900);
   }catch(e){ console.error('pending merge failed',e); }
 }
 function summaryHtml(title,from,to){
