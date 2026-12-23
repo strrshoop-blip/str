@@ -238,6 +238,11 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
 #vAdm .tabs button{font-size:.78rem;padding:.55rem .1rem}
 .ordl{font-size:.88rem;line-height:1.9}
 .cart-ok{text-align:center;padding:.5rem 0}.cart-ok b{font-size:1.2rem;display:block;margin:.4rem 0}
+.oth{width:44px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.chip.off{opacity:.45;text-decoration:line-through}.chip.x.on{border-color:var(--acc)}
+.oi{display:flex;gap:.6rem;align-items:center;margin:.35rem 0}
+#vAdm .card>.sec:first-of-type{margin-top:.2rem}
+.hint{font-size:.78rem;color:var(--mut);margin:.2rem 0 .4rem;line-height:1.7}
 </style>
 </head>
 <body>
@@ -287,6 +292,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
   </div>
   <div id="cp2" class="cp hidden">
     <div id="shBox"></div>
+    <div class="card"><h3>⚖️ ابحثي بوزنج</h3><input id="wq" type="number" inputmode="decimal" min="30" max="250" placeholder="اكتبي وزنج بالكيلو، مثال: 68"><p class="mut" id="wqMsg" style="margin-top:.5rem"></p></div>
     <div id="shList"></div>
   </div>
   <div id="cpC" class="cp hidden">
@@ -331,6 +337,7 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
   </div>
 
   <div id="tOrd" class="tp hidden">
+    <div id="oStats" class="stg"></div>
     <div class="chips" id="oChips"><button class="btn sm ghost on" data-a="of" data-f="act">نشطة</button><button class="btn sm ghost" data-a="of" data-f="old">المكتملة والملغية</button></div>
     <p class="mut c" id="ntfRow" style="margin:.2rem 0 .8rem"><a data-a="ntfOn">🔔 تفعيل إشعارات المتصفح لما يوصل طلب جديد</a></p>
     <div id="aOrd"></div>
@@ -338,16 +345,27 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
 
   <div id="tPrd" class="tp hidden">
     <div class="card"><h3 id="pFormT">➕ إضافة موديل</h3>
+      <div class="sec">1️⃣ البيانات الأساسية</div>
       <label>اسم الموديل</label><input id="pT" maxlength="60" placeholder="مثال: عباية كريب ملكي">
       <label>السعر (دينار)</label><input id="pPr" type="number" min="0" inputmode="numeric" dir="ltr">
-      <label>رابط الفيديو (يوتيوب / انستغرام / تيك توك / فيسبوك / ملف mp4)</label><input id="pV" dir="ltr" placeholder="https://...">
-      <div id="pVup"><label>أو ارفعي فيديو من جهازج</label><input id="pVf" type="file" accept="video/*"><p class="mut" id="pVs" style="margin-top:.3rem"></p></div>
-      <label>صور مع الفيديو (اختياري، لحد 3)</label><input id="pImgs" type="file" accept="image/*" multiple>
-      <div class="pimg" id="pPrev"></div>
-      <label>القياسات (سطر لكل قياس: القياس|الوزن اللي يناسبه)</label><textarea id="pSz" style="min-height:90px" placeholder="S|45-55 كغم&#10;M|56-65 كغم&#10;L|66-75 كغم"></textarea>
-      <label>الألوان (افصلي بفاصلة)</label><input id="pCl" placeholder="أسود, كحلي, بيج">
       <label>نوع القماش</label><input id="pFb" maxlength="60" placeholder="كريب / نيدا / حرير...">
       <label>وصف قصير (اختياري)</label><textarea id="pDs" style="min-height:70px" maxlength="400"></textarea>
+      <div class="sec">2️⃣ الفيديو والصور</div>
+      <label>🎬 فيديو من الاستوديو</label><input id="pVf" type="file" accept="video/*"><p class="mut" id="pVs" style="margin-top:.3rem"></p>
+      <div id="clHelp" class="warn hidden"><b>لرفع الفيديو من الاستوديو لازم تفعّلين خدمة Cloudinary المجانية (مرة وحدة):</b><br>1) افتحي cloudinary.com وسوي حساب مجاني.<br>2) من Settings ثم Upload ثم Add upload preset: خلي Signing mode = Unsigned واحفظي.<br>3) انسخي Cloud name واسم الـ preset والصقيهم بالإعدادات.<br><button type="button" class="btn sm" style="margin-top:.6rem" data-a="goSet">فتح الإعدادات</button><br>أو بدل هذا الصقي رابط فيديو (يوتيوب/انستغرام/تيك توك) بالخانة تحت.</div>
+      <video id="pVprev" class="hidden" controls playsinline style="width:100%;max-height:220px;border-radius:12px;margin-top:.5rem"></video>
+      <label>أو رابط فيديو جاهز (يوتيوب / انستغرام / تيك توك / فيسبوك / mp4)</label><input id="pV" dir="ltr" placeholder="https://...">
+      <label>🖼️ صور (لحد 3) — تنعرض مع الفيديو</label><input id="pImgs" type="file" accept="image/*" multiple>
+      <div class="pimg" id="pPrev"></div>
+      <div class="sec">3️⃣ القياسات المتوفرة</div>
+      <p class="hint">اضغطي على القياسات اللي موجودة بهذا الموديل. الوزن اللي يناسب كل قياس تحددينه من الإعدادات.</p>
+      <div class="chips l" id="pSzC"></div>
+      <p class="c" style="margin:.2rem 0"><a data-a="allSz">تحديد الكل</a></p>
+      <div class="sec">4️⃣ الألوان</div>
+      <p class="hint">إذا الموديل بلون واحد لا تضيفين شي. الزبونة تختار اللون من الألوان اللي تضيفينها.</p>
+      <div class="chips l" id="pClC"></div>
+      <div class="acts"><input id="pCl" maxlength="20" placeholder="لون جديد، مثال: أزرق" style="flex:1;width:auto"><button type="button" class="btn sm" data-a="addCl">إضافة</button></div>
+      <div class="chips l" id="pClQ"></div>
       <button class="btn" data-a="saveProd" id="pSave">حفظ ونشر</button>
       <button class="btn ghost hidden" data-a="cancelProd" id="pCancel">إلغاء التعديل</button>
     </div>
@@ -389,14 +407,18 @@ a.who{display:flex;align-items:center;gap:.65rem;text-decoration:none;cursor:poi
     <label>جائزة دعوة صديقة (تُمنح لكل واحدة منهن)</label><input id="sRef" type="number" min="0">
     <label>المكافآت (سطر لكل مكافأة: العنوان|النقاط)</label><textarea id="sR" style="min-height:120px"></textarea>
     <label>رابط التواصل (واتساب أو إنستغرام، يبدأ بـ https://)</label><input id="sCon" dir="ltr" placeholder="https://wa.me/9647xxxxxxxxx">
+    <div class="sec">📏 أوزان القياسات</div>
+    <p class="hint">حددي كل قياس يناسب من وزن لوزن (كغم). الزبونة تشوف هذا الوزن تحت كل قياس، وبحث الوزن يعتمد عليه.</p>
+    <div id="sSz"></div>
+    <div class="sec" style="margin-top:1.2rem">📲 واتساب والفيديو</div>
     <label>رقم واتساب المتجر (للطلبات والإشعارات) مثال: 07801234567</label><input id="sWa" dir="ltr" inputmode="numeric" placeholder="07xxxxxxxxx">
-    <label>Cloudinary — اسم الحساب (cloud name) لرفع الفيديو المباشر (اختياري)</label><input id="sCl" dir="ltr">
+    <p class="hint">رفع الفيديو من الاستوديو يحتاج حساب Cloudinary مجاني: Settings ثم Upload ثم Add upload preset ونوعه Unsigned. بعدها الصقي الاسمين هنا.</p><label>Cloudinary — اسم الحساب (cloud name)</label><input id="sCl" dir="ltr">
     <label>Cloudinary — upload preset (نوعه unsigned)</label><input id="sCu" dir="ltr">
     <label>الشروط (سطر لكل شرط، تظهر للزبونة)</label><textarea id="sTerms" style="min-height:140px"></textarea>
     <button class="btn ghost" data-a="resetSet">استرجاع القيم الافتراضية</button>
     <button class="btn" data-a="saveSet">حفظ الإعدادات</button></div></div>
   <p class="c" style="margin:1rem 0"><a data-a="aout">خروج الإدارة</a></p>
-  <p class="c mut" style="margin:.5rem 0 1rem">نسخة 11</p>
+  <p class="c mut" style="margin:.5rem 0 1rem">نسخة 12</p>
 </section>
 </main>
 <div id="wheelM" class="modal hidden"><div class="mbox"><button class="mx" data-a="wClose" aria-label="إغلاق">✕</button><h3>🎡 عجلة الحظ</h3><div class="wwrap"><i class="wptr"></i><div id="wheel" class="wheel"></div></div><div id="wRes" class="c"></div><button id="wGo" class="btn" data-a="spin">🎡 لفّي</button></div></div>
@@ -416,7 +438,7 @@ const auth=getAuth(app),db=getFirestore(app);
 const DOM="@members.str-abaya.app",ADM="@admin.str-club.app";
 const DEF={welcome:50,purchase:35,ref:50,story:65,freeEvery:3,ver:8,
  rewards:[{t:"خصم 2,500 دينار",c:50},{t:"خصم 5,000 دينار",c:100},{t:"خصم 12,000 دينار",c:200},{t:"عباية مجانية 🎁",c:500}],
- contact:"https://ig.me/m/str.shoop",wa:"",cloud:"",preset:"",
+ contact:"https://ig.me/m/str.shoop",wa:"",cloud:"",preset:"",szc:{M:[50,60],L:[60,70],XL:[70,80],"2XL":[80,90],"3XL":[90,100],"4XL":[100,110],"5XL":[110,120]},
  terms:["نضيف نقاط الشراء لحسابج بعد تأكيد طلبج.","نقاط الستوري/السيلفي تنضاف بعد ما نشوف صورتج على صفحتنا.","كل 3 مشتريات (منج أو من صديقاتج اللي دعيتيهن) والرابعة مجانية.","جائزة الدعوة تنضاف لج ولصديقتج بعد أول شراء لها.","عند الاستبدال أو الفوز بجائزة يوصلج كود، اعطيه لصفحتنا لتأكيد الخصم.","جوائز عجلة الحظ صالحة 30 يوم ولا تتحول لنقد.","الرمز السري لحسابج من 4 أرقام، لا تعطينه لأحد."]};
 let CF="all",WSHOW=false,SP=[],ASP=[],WBUSY=false,WSEG=[],S=DEF,ME=null,P=null,REDS=[],TX=[],USERS=[],PRED=[],DTX=[],unsubs=[],dtU=null,REG=false,EID=null,DET=null,CUR="tReq",BACK="tReq",UID=new Map(),QSEL=null,RAF=0,NOSAVED=false,AUTOTRY=false,REFQ=null,PRODS=[],APRD=[],ORD=[],AORD=[],OLD=[],OF="act",CART=[],SEL={},TOK={},REFC=null,PIMGS=[],PEDIT=null,SEEN=null,GAL={};
 const $=id=>document.getElementById(id);
@@ -472,7 +494,7 @@ onAuthStateChanged(auth,async u=>{
     listen(query(collection(db,"transactions"),where("uid","==",u.uid)),r=>{TX=r;renderC()});
     listen(query(collection(db,"spins"),where("uid","==",u.uid)),r=>{SP=r;renderC()});
     listen(query(collection(db,"products"),where("active","==",true)),r=>{PRODS=r.sort((a,b)=>(b.ts||0)-(a.ts||0));renderShop()});
-    listen(query(collection(db,"orders"),where("uid","==",u.uid)),r=>{ORD=r.sort((a,b)=>b.ts-a.ts);renderCart();renderShop()});
+    listen(query(collection(db,"orders"),where("uid","==",u.uid)),r=>{ORD=r.sort((a,b)=>b.ts-a.ts);renderCart();shopBox()});
     loadCart();renderCart();
   }else{
     const a=await getDoc(doc(db,"admins",u.uid));
@@ -523,7 +545,7 @@ function renderC(){if(!P)return;
   $("cAcc").innerHTML=`<div class="av lg">${ini(P.name)}</div><h2>${esc(P.name||"")}${vb(P)}</h2><div class="mut" dir="ltr">${esc(P.phone||"")}</div>${P.verified?`<p style="margin-top:.4rem"><span class="tg">✓ عميلة رسمية موثّقة</span></p>`:""}<p class="mut" style="margin-top:.4rem">عضوة منذ ${fmt(P.createdAt||Date.now())}</p>`;
   $("cHist").innerHTML=L.length?L.map(txRow).join(""):`<p class="mut c">ما أكو حركات بعد</p>`;
   $("cTerms").innerHTML=(S.terms||[]).map(x=>`<li>${esc(x)}</li>`).join("");
-  $("cFoot").textContent="معمل ستر لبيع العبائات · نادي ستر ♥ · نسخة 11"}
+  $("cFoot").textContent="معمل ستر لبيع العبائات · نادي ستر ♥ · نسخة 12"}
 
 
 /* ---------- عجلة الحظ ---------- */
@@ -597,7 +619,7 @@ function drawA(){
 }
 function goTab(id){DET=null;EID=null;if(dtU){dtU();dtU=null}DTX=[];CUR=id;document.querySelectorAll(".tp").forEach(x=>x.classList.toggle("hidden",x.id!==id));document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t===id));$("aStats").classList.toggle("hidden",!["tReq","tCus"].includes(id));drawA();scrollTo({top:0})}
 $("srch").oninput=renderA;$("qs").oninput=()=>{QSEL=null;renderQ()};
-function fillSettings(o=S){$("sW").value=o.welcome;$("sP").value=o.purchase;$("sRef").value=o.ref;$("sSt").value=o.story??DEF.story;$("sFE").value=o.freeEvery??DEF.freeEvery;$("sR").value=o.rewards.map(r=>r.t+"|"+r.c).join("\n");$("sCon").value=o.contact||"";$("sWa").value=o.wa||"";$("sCl").value=o.cloud||"";$("sCu").value=o.preset||"";$("sTerms").value=(o.terms||[]).join("\n")}
+function fillSettings(o=S){$("sW").value=o.welcome;$("sP").value=o.purchase;$("sRef").value=o.ref;$("sSt").value=o.story??DEF.story;$("sFE").value=o.freeEvery??DEF.freeEvery;$("sR").value=o.rewards.map(r=>r.t+"|"+r.c).join("\n");$("sCon").value=o.contact||"";$("sWa").value=o.wa||"";$("sSz").innerHTML=SZ.map(s=>{const[a,b]=(o.szc&&o.szc[s])||SZD[s];return`<div class="row"><b style="width:3.2rem">${s}</b><span class="mut">من</span><input type="number" min="20" max="300" data-sz="${s}" data-e="0" value="${a}" style="width:5rem"><span class="mut">إلى</span><input type="number" min="20" max="300" data-sz="${s}" data-e="1" value="${b}" style="width:5rem"><span class="mut">كغم</span></div>`}).join("");$("sCl").value=o.cloud||"";$("sCu").value=o.preset||"";$("sTerms").value=(o.terms||[]).join("\n")}
 
 async function pointsTx(id,R,amt){let bonus=0,fr=[];await runTransaction(db,async tx=>{const ur=doc(db,"users",id),us=await tx.get(ur);if(!us.exists())throw new Error("الحساب غير موجود");const x=us.data(),now=Date.now();
         if(R==="story"){tx.update(ur,{points:x.points+amt,lifetime:x.lifetime+amt});tx.set(doc(collection(db,"transactions")),{uid:id,phone:x.phone||"",amount:amt,reason:"نقاط ستوري/سيلفي 📸",ts:now});return}
@@ -688,7 +710,8 @@ const A={theme(){window.__setTheme(document.documentElement.getAttribute('data-t
   async saveSet(){try{
     const rl=$("sR").value.split("\n").filter(l=>l.trim()).map(l=>{const[t,c]=l.split("|");if(!t||isNaN(+c))throw new Error("صيغة المكافآت غير صحيحة");return{t:t.trim(),c:+c}});
     const wa=$("sWa").value.trim()?norm($("sWa").value):"";if($("sWa").value.trim()&&!wa)throw new Error("رقم واتساب المتجر غير صحيح");const con=$("sCon").value.trim();if(con&&!/^https:\/\//.test(con))throw new Error("الرابط لازم يبدأ بـ https://");
-    const nw={ver:8,story:Math.max(0,+$("sSt").value||0),freeEvery:Math.max(1,+$("sFE").value||3),welcome:Math.max(0,+$("sW").value||0),purchase:Math.max(0,+$("sP").value||0),ref:Math.max(0,+$("sRef").value||0),rewards:rl,contact:con,wa:wa,cloud:$("sCl").value.trim(),preset:$("sCu").value.trim(),terms:$("sTerms").value.split("\n").map(x=>x.trim()).filter(Boolean)};
+    const szc={};SZ.forEach(z=>{const a=+document.querySelector(`[data-sz="${z}"][data-e="0"]`).value,b=+document.querySelector(`[data-sz="${z}"][data-e="1"]`).value;if(!(a>0&&b>a))throw new Error("وزن القياس "+z+" غير صحيح (من لازم أقل من إلى)");szc[z]=[a,b]});
+    const nw={ver:8,szc,story:Math.max(0,+$("sSt").value||0),freeEvery:Math.max(1,+$("sFE").value||3),welcome:Math.max(0,+$("sW").value||0),purchase:Math.max(0,+$("sP").value||0),ref:Math.max(0,+$("sRef").value||0),rewards:rl,contact:con,wa:wa,cloud:$("sCl").value.trim(),preset:$("sCu").value.trim(),terms:$("sTerms").value.split("\n").map(x=>x.trim()).filter(Boolean)};
     await setDoc(doc(db,"settings","config"),nw,{merge:true});S={...S,...nw};toast("تم حفظ الإعدادات ✅");renderA()}catch(e){toast(e.message)}},
   resetSet(){fillSettings(DEF);toast("تمت تعبئة القيم الافتراضية، اضغطي حفظ")},
   exportCsv(){const rows=[["الاسم","الهاتف","الرصيد","إجمالي النقاط","المشتريات","تاريخ التسجيل"],...USERS.map(u=>[u.name||"","'"+(u.phone||""),u.points,u.lifetime,u.purchases||0,u.createdAt?new Date(u.createdAt).toISOString().slice(0,10):""])];
@@ -710,20 +733,28 @@ function embed(u){if(!okUrl(u))return"";let m;
 const sel=id=>SEL[id]||(SEL[id]={s:"",c:""});
 const imgsOf=p=>(p.imgs||[]).filter(okImg);
 function mediaHtml(p,i){const im=imgsOf(p);return(im[i]?`<img src="${im[i]}" alt="${esc(p.title)}">`:`<div class="ph0">👗</div>`)+(p.video&&embed(p.video)?`<button class="pplay" data-a="playV" data-id="${p.id}">▶ شاهدي الفيديو</button>`:"")}
-function prodCard(p){const im=imgsOf(p),sz=p.sizes||[],cl=p.colors||[],st=sel(p.id);
-  if(sz.length===1&&!st.s)st.s=sz[0].s;if(cl.length===1&&!st.c)st.c=cl[0];
+const SZ=["M","L","XL","2XL","3XL","4XL","5XL"],SZD=DEF.szc;
+const wr=s=>(S.szc&&S.szc[s])||SZD[s]||[0,0];
+const wtxt=s=>{const[a,b]=wr(s);return a+" إلى "+b+" كغم"};
+const bestSz=(p,w)=>{const f=(p.sizes||[]).map(z=>z.s).filter(s=>{const[a,b]=wr(s);return w>=a&&w<=b});return f.length?f[f.length-1]:null};
+const outChart=w=>w<Math.min(...SZ.map(s=>wr(s)[0]))||w>Math.max(...SZ.map(s=>wr(s)[1]));
+function prodCard(p,w){const im=imgsOf(p),sz=p.sizes||[],cl=p.colors||[],st=sel(p.id),fit=w?bestSz(p,w):null;
+  if(fit)st.s=fit;if(sz.length===1&&!st.s)st.s=sz[0].s;if(cl.length===1&&!st.c)st.c=cl[0];
   const ok=(k,v)=>st[k]===v?"on":"";
   return`<div class="card prd"><div class="pm" id="pm_${p.id}">${mediaHtml(p,0)}</div>
   ${im.length>1?`<div class="th" id="th_${p.id}">${im.map((u,i)=>`<img src="${u}" class="${i?"":"on"}" data-a="pimg" data-id="${p.id}" data-i="${i}" alt="">`).join("")}</div>`:""}
   <div class="pb"><div style="display:flex;justify-content:space-between;gap:.5rem;align-items:flex-start"><h3>${esc(p.title)}</h3><span class="pr">${money(p.price)}</span></div>
   ${p.fabric?`<div class="mut">🧵 ${esc(p.fabric)}</div>`:""}${p.desc?`<p class="mut" style="margin-top:.4rem">${esc(p.desc)}</p>`:""}
-  ${sz.length?`<div class="pk">📏 القياس <span style="font-weight:400">(وتحته الوزن اللي يناسبه)</span></div><div class="chips l">${sz.map(z=>`<button class="chip ${ok("s",z.s)}" data-a="pick" data-id="${p.id}" data-k="s" data-v="${esc(z.s)}">${esc(z.s)}${z.w?`<small>${esc(z.w)}</small>`:""}</button>`).join("")}</div>`:""}
-  ${cl.length?`<div class="pk">🎨 اللون</div><div class="chips l">${cl.map(c=>`<button class="chip ${ok("c",c)}" data-a="pick" data-id="${p.id}" data-k="c" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>`:""}
+  ${fit?`<div class="nxt" style="margin:.7rem 0 0">✅ قياسج المناسب: <b>${esc(fit)}</b></div>`:""}
+  ${sz.length?`<div class="pk">📏 القياس <span style="font-weight:400">(وتحته الوزن اللي يناسبه)</span></div><div class="chips l">${sz.map(z=>`<button class="chip ${ok("s",z.s)}" data-a="pick" data-id="${p.id}" data-k="s" data-v="${esc(z.s)}">${esc(z.s)}<small>${wtxt(z.s)}</small></button>`).join("")}</div>`:""}
+  ${cl.length?`<div class="pk">🎨 اختاري اللون</div><div class="chips l">${cl.map(c=>`<button class="chip ${ok("c",c)}" data-a="pick" data-id="${p.id}" data-k="c" data-v="${esc(c)}">${esc(c)}</button>`).join("")}</div>`:""}
   <button class="btn" data-a="addCart" data-id="${p.id}">🛒 أضيفي للسلة</button></div></div>`}
 function shopBox(){if(!P)return;const ds=discOpts();
   $("shBox").innerHTML=`<div class="sbox">💎 نقاطج: <b>${nf(P.points)}</b>${ds.length?` · عندج <b>${ds.length}</b> ${ds.length>1?"خصومات جاهزة":"خصم جاهز"} 🎟️ يطلع لج بالسلة`:""}<br><span class="mut">بعد استلام كل طلب تنضاف نقاطج${S.purchase?` (حوالي ${S.purchase})`:""} ويقرّبج للقطعة المجانية 🎁</span></div>`}
-function renderShop(){if(!ME)return;shopBox();
-  $("shList").innerHTML=PRODS.length?PRODS.map(prodCard).join(""):`<div class="card c mut">قريباً... موديلات جديدة 🛍️</div>`}
+function renderShop(){if(!ME)return;shopBox();const w=parseFloat($("wq").value)||0;let L=PRODS,msg="";
+  if(w){L=PRODS.filter(p=>bestSz(p,w));msg=L.length?`✅ ${L.length} ${L.length>1?"موديلات متوفرة":"موديل متوفر"} بقياس وزن ${w} كغم`:(outChart(w)?"وزنج خارج جدول القياسات، راسلينا وراح نساعدج 💬":"ما أكو موديل متوفر بقياسج حالياً 🙏")}
+  $("wqMsg").textContent=msg;
+  $("shList").innerHTML=L.length?L.map(p=>prodCard(p,w)).join(""):`<div class="card c mut">${PRODS.length?"جرّبي وزن ثاني":"قريباً... موديلات جديدة 🛍️"}</div>`}
 
 /* السلة */
 const ckey=()=>"strCart"+(ME?ME.uid:"");
@@ -738,16 +769,16 @@ function discOpts(){if(!P||!ME)return[];const used=new Set(actOrd().map(o=>o.dis
   if(freeDue(P)-actOrd().filter(o=>o.discount&&o.discount.key==="f").length>0)L.push({key:"f",label:"🎁 القطعة المجانية",free:1});
   return L}
 const availIt=it=>{const p=PRODS.find(x=>x.id===it.pid);return!!p&&(!(p.sizes||[]).length||p.sizes.some(z=>z.s===it.size))&&(!(p.colors||[]).length||p.colors.includes(it.color))};
-function cartCalc(){const items=CART.map(it=>{const p=PRODS.find(x=>x.id===it.pid),ok=availIt(it);return{...it,ok,price:p?p.price:it.price}}),live=items.filter(i=>i.ok),sub=live.reduce((a,i)=>a+i.price*i.qty,0),ds=discOpts();
+function cartCalc(){const items=CART.map(it=>{const p=PRODS.find(x=>x.id===it.pid),ok=availIt(it);return{...it,ok,price:p?p.price:it.price,img:p?imgsOf(p)[0]:""}}),live=items.filter(i=>i.ok),sub=live.reduce((a,i)=>a+i.price*i.qty,0),ds=discOpts();
   const val=o=>o.free?(live.length?Math.min(...live.map(i=>i.price)):0):Math.min(o.amt,sub);
   let ch=null;if(DK===null){let b=0;ds.forEach(o=>{if(val(o)>b){b=val(o);ch=o}})}else if(DK)ch=ds.find(o=>o.key===DK)||null;
   const disc=ch?val(ch):0;return{items,live,sub,ds,val,ch:disc?ch:null,disc,total:sub-disc}}
 function renderCart(){if(!ME||!P)return;cartBadge();const c=cartCalc();
   let h=`<h3>🛒 سلتي</h3>`;
-  if(DONE&&!CART.length){h+=`<div class="cart-ok"><div style="font-size:3rem">✅</div><b>وصل طلبج!</b><p class="mut">راح توصلج رسالة على واتساب بتفاصيل الطلب ورابط التأكيد. اضغطي الرابط وطلبج يتأكد 📲</p></div>
-    ${S.wa?`<a class="btn ghost" target="_blank" rel="noopener" href="${storeWa(DONE)}">💬 أرسلي الطلب لواتساب المتجر</a>`:""}<button class="btn" data-a="ctab" data-t="cp2">متابعة التسوق</button>`}
+  if(DONE&&!CART.length){h+=`<div class="cart-ok"><div style="font-size:3rem">✅</div><b>تم تثبيت طلبج!</b><p class="mut">رقم طلبج <b dir="ltr">#${sc(DONE.id)}</b><br>اضغطي الزر تحت لإتمام الطلب عبر واتساب حتى توصلنا كل تفاصيله، وبعدها نرسل لج رسالة التأكيد 📲</p></div>
+    ${S.wa?`<a class="btn" target="_blank" rel="noopener" href="${storeWa(DONE)}">📲 إتمام الطلب عبر واتساب</a>`:`<p class="mut c">راح نتواصل وياج على واتساب لتأكيد الطلب 📲</p>`}<button class="btn ghost" data-a="ctab" data-t="cp2">متابعة التسوق</button>`}
   else if(!CART.length)h+=`<p class="mut c" style="padding:1rem 0">السلة فاضية 🛍️</p><button class="btn" data-a="ctab" data-t="cp2">شوفي عباياتنا</button>`;
-  else{h+=c.items.map((i,k)=>`<div class="row" style="align-items:flex-start"><span><b>${esc(i.title)}</b><br><small class="mut">${esc(i.size||"")}${i.size&&i.color?" · ":""}${esc(i.color||"")}</small>${i.ok?"":`<br><small class="neg">⚠️ هذا الخيار خلص، احذفيه من السلة</small>`}</span>
+  else{h+=c.items.map((i,k)=>`<div class="row" style="align-items:flex-start"><span style="display:flex;gap:.6rem">${i.img?`<img class="oth" src="${i.img}" alt="">`:""}<span><b>${esc(i.title)}</b><br><small class="mut">${esc(i.size||"")}${i.size?" ("+wtxt(i.size)+")":""}${i.size&&i.color?" · ":""}${esc(i.color||"")}</small>${i.ok?"":`<br><small class="neg">⚠️ هذا الخيار خلص، احذفيه من السلة</small>`}</span></span>
       <span style="text-align:left"><span class="q"><button data-a="qty" data-i="${k}" data-d="1">+</button><b>${i.qty}</b><button data-a="qty" data-i="${k}" data-d="-1">−</button></span><br><small>${money(i.price*i.qty)}</small> <a data-a="rmCart" data-i="${k}">✕</a></span></div>`).join("")+
     `<div class="row"><span>المجموع</span><b>${money(c.sub)}</b></div>`+
     (c.ds.length?`<div class="sec">🎟️ خصوماتج</div>${c.ds.map(o=>`<div class="dsc ${c.ch&&c.ch.key===o.key?"on":""}" data-a="pickDisc" data-k="${esc(o.key)}"><span>${c.ch&&c.ch.key===o.key?"◉":"○"}</span><span style="flex:1">${esc(o.label)}</span><b class="pos">−${money(c.val(o))}</b></div>`).join("")}<div class="dsc ${!c.ch?"on":""}" data-a="pickDisc" data-k=""><span>${!c.ch?"◉":"○"}</span><span style="flex:1">بدون خصم</span></div>`:"")+
@@ -758,11 +789,13 @@ function renderCart(){if(!ME||!P)return;cartBadge();const c=cartCalc();
     <label>ملاحظة (اختياري)</label><input data-k="o_note" maxlength="150">
     <button class="btn" data-a="placeOrder" ${c.live.length&&c.live.length===c.items.length?"":"disabled"}>✅ تأكيد الطلب</button>`}
   setHTML($("cartBox"),h);
-  const L=ORD;$("ordBox").innerHTML=`<h3>📦 طلباتي</h3>`+(L.length?L.map(o=>`<div class="item"><div class="ih"><span class="mut">${fmtT(o.ts)}</span><span class="st ${o.status}">${CST[o.status]||o.status}</span></div><div class="ordl">${o.items.map(i=>`• ${esc(i.title)} <span class="mut">${esc(i.size||"")} ${esc(i.color||"")} ×${i.qty}</span>`).join("<br>")}</div><div class="row"><span class="mut">الصافي</span><b>${money(o.total)}</b></div>${o.status==="new"?`<div class="acts"><button class="btn sm no" data-a="cancelOrd" data-id="${o.id}">إلغاء الطلب</button></div>`:""}</div>`).join(""):`<p class="mut c">ما أكو طلبات بعد</p>`)}
+  const L=ORD;$("ordBox").innerHTML=`<h3>📦 طلباتي</h3>`+(L.length?L.map(o=>`<div class="item"><div class="ih"><span class="mut">${fmtT(o.ts)}</span><span class="st ${o.status}">${CST[o.status]||o.status}</span></div><div class="ordl">${o.items.map(i=>`<div class="oi">${i.img&&okImg(i.img)?`<img class="oth" src="${i.img}" alt="">`:""}<span>${esc(i.title)} <span class="mut">${esc(i.size||"")} ${esc(i.color||"")} ×${i.qty}</span></span></div>`).join("")}</div><div class="row"><span class="mut">الصافي</span><b>${money(o.total)}</b></div>${o.status==="new"?`<div class="acts">${S.wa?`<a class="btn sm ok" target="_blank" rel="noopener" href="${storeWa({...o,id:o.id})}">📲 إتمام عبر واتساب</a>`:""}<button class="btn sm no" data-a="cancelOrd" data-id="${o.id}">إلغاء الطلب</button></div>`:""}</div>`).join(""):`<p class="mut c">ما أكو طلبات بعد</p>`)}
 const CST={new:"قيد المراجعة · ننتظر تأكيدج",confirmed:"✅ مؤكد وقيد التجهيز",shipped:"🚚 انشحن",done:"تم التسليم 💛",cancelled:"ملغي"};
-const lines=o=>o.items.map(i=>`• ${i.title} — ${i.size||"-"} / ${i.color||"-"} ×${i.qty}`).join("\n");
+const sc=id=>String(id||"").slice(-6).toUpperCase();
+const szT=i=>i.size?`${i.size} (يناسب ${wtxt(i.size)})`:"-";
+const lines=o=>o.items.map(i=>`• ${i.title} — ${szT(i)} / ${i.color||"-"} ×${i.qty}`).join("\n");
 const sumTxt=o=>`${lines(o)}\nالمجموع: ${money(o.subtotal)}${o.discount?`\nالخصم (${o.discount.label}): −${money(o.discount.amt)}`:""}\nالصافي: ${money(o.total)}\nالعنوان: ${o.address}`;
-const storeWa=o=>"https://wa.me/"+waNum(S.wa)+"?text="+encodeURIComponent(`أهلاً ستر 🌸 هذا طلبي:\n${sumTxt(o)}\nالاسم: ${o.name}`);
+const storeWa=o=>"https://wa.me/"+waNum(S.wa)+"?text="+encodeURIComponent(`طلب جديد من موقع ستر 🛍️\nرقم الطلب: #${sc(o.id)}\nالاسم: ${o.name}\nالهاتف: ${o.phone}\n\nالطلب:\n${sumTxt(o)}${o.note?`\nملاحظة: ${o.note}`:""}\n\n✅ تم تثبيت الطلب بالموقع`);
 async function tryConfirm(){if(!REFC||REFC.busy||!ME||!P)return;REFC.busy=true;const{id,t}=REFC;
   try{const r=doc(db,"orders",id),sn=await getDoc(r);REFC=null;
     if(!sn.exists())return toast("الطلب غير موجود");
@@ -786,19 +819,25 @@ function ordCard(o){const u=uBy(o.uid),wa=k=>`https://wa.me/${waNum(o.phone)}`;
   if(o.status==="shipped")b.push(`<a class="btn sm ghost" target="_blank" rel="noopener" href="${waLink(o,"ship")}">📲 إشعار الشحن</a>`,`<button class="btn sm ok" data-a="ordDone" data-id="${o.id}">✅ تم التسليم</button>`);
   if(o.status!=="cancelled"&&o.status!=="done"&&o.status!=="shipped")b.push(`<button class="btn sm no" data-a="ordSet" data-id="${o.id}" data-st="cancelled">إلغاء</button>`);
   if(o.status!=="new")b.push(`<a class="btn sm ghost" target="_blank" rel="noopener" href="${waLink(o,"")}">💬 مراسلة</a>`);
-  return`<div class="item ${o.status==="new"?"k-red":""}"><div class="ih"><a class="who" data-a="openCust" data-id="${esc(o.uid)}"><span class="av">${ini(o.name)}</span><span><b>${esc(o.name||"")}${vb(u)}</b><small class="mut" dir="ltr">${esc(o.phone||"")} · ${ago(o.ts)}</small></span></a><span class="st ${o.status}">${ST[o.status]}</span></div>
-  <div class="why ordl">${o.items.map(i=>`• <b>${esc(i.title)}</b> — ${esc(i.size||"-")} / ${esc(i.color||"-")} ×${i.qty}`).join("<br>")}<br>المجموع: ${money(o.subtotal)}${o.discount?`<br>الخصم: ${esc(o.discount.label)} <b>−${money(o.discount.amt)}</b>`:""}<br><b>الصافي: ${money(o.total)}</b><br>📍 ${esc(o.address)}${o.note?`<br>📝 ${esc(o.note)}`:""}${o.confirmedAt?`<br>✅ أكدت الطلب ${ago(o.confirmedAt)}`:""}</div>
+  return`<div class="item ${o.status==="new"?"k-red":""}"><div class="ih"><a class="who" data-a="openCust" data-id="${esc(o.uid)}"><span class="av">${ini(o.name)}</span><span><b>${esc(o.name||"")}${vb(u)}</b><small class="mut" dir="ltr">#${sc(o.id)} · ${esc(o.phone||"")} · ${ago(o.ts)}</small></span></a><span class="st ${o.status}">${ST[o.status]}</span></div>
+  <div class="why ordl">${o.items.map(i=>`<div class="oi">${i.img&&okImg(i.img)?`<img class="oth" src="${i.img}" alt="">`:""}<span><b>${esc(i.title)}</b><br>${esc(i.size?i.size+" ("+wtxt(i.size)+")":"-")} / ${esc(i.color||"-")} ×${i.qty}</span></div>`).join("")}المجموع: ${money(o.subtotal)}${o.discount?`<br>الخصم: ${esc(o.discount.label)} <b>−${money(o.discount.amt)}</b>`:""}<br><b>الصافي: ${money(o.total)}</b><br>📍 ${esc(o.address)}${o.note?`<br>📝 ${esc(o.note)}`:""}${o.confirmedAt?`<br>✅ أكدت الطلب ${ago(o.confirmedAt)}`:""}</div>
   <div class="acts">${b.join("")}</div></div>`}
-function drawOrd(){const L=OF==="act"?AORD:OLD;$("aOrd").innerHTML=L.length?L.map(ordCard).join(""):`<p class="mut c" style="padding:1rem">${OF==="act"?"ما أكو طلبات نشطة 👌":"ما أكو طلبات مكتملة بعد"}</p>`;
+function drawOrd(){const c=k=>AORD.filter(o=>o.status===k).length;$("oStats").innerHTML=[[c("new"),"جديدة"],[c("confirmed"),"مؤكدة"],[c("shipped"),"مشحونة"]].map(([v,l])=>`<div class="stt"><b>${v}</b><span>${l}</span></div>`).join("");const L=OF==="act"?AORD:OLD;$("aOrd").innerHTML=L.length?L.map(ordCard).join(""):`<p class="mut c" style="padding:1rem">${OF==="act"?"ما أكو طلبات نشطة 👌":"ما أكو طلبات مكتملة بعد"}</p>`;
   $("ntfRow").classList.toggle("hidden",!window.Notification||Notification.permission!=="default")}
-const prodAdm=p=>`<div class="item"><div class="ih"><b>${esc(p.title)}</b><span class="pr">${money(p.price)}</span></div>
+let PSZ=new Set(),PCOL=[];
+const COLQ=["أسود","كحلي","بيج","رصاصي","بني","أخضر","عنابي","وردي"];
+const prodAdm=p=>{const im=imgsOf(p)[0],has=s=>(p.sizes||[]).some(z=>z.s===s);return`<div class="item"><div class="ih"><span class="oi">${im?`<img class="oth" src="${im}" alt="">`:""}<b>${esc(p.title)}</b></span><span class="pr">${money(p.price)}</span></div>
   <div class="mut">${p.active?"✅ ظاهر للزبونات":"⏸️ مخفي"}${p.video?" · 🎬 فيديو":""} · 🖼️ ${imgsOf(p).length}${p.fabric?" · 🧵 "+esc(p.fabric):""}</div>
-  <div class="pk">القياسات — اضغطي على القياس إذا خلص:</div><div class="chips l">${(p.sizes||[]).map((z,i)=>`<button class="chip x" data-a="rmSz" data-id="${p.id}" data-i="${i}">${esc(z.s)}${z.w?" · "+esc(z.w):""} ✕</button>`).join("")||'<span class="mut">—</span>'}</div>
-  <div class="pk">الألوان — اضغطي على اللون إذا خلص:</div><div class="chips l">${(p.colors||[]).map((c,i)=>`<button class="chip x" data-a="rmCl" data-id="${p.id}" data-i="${i}">${esc(c)} ✕</button>`).join("")||'<span class="mut">—</span>'}</div>
-  <div class="acts"><button class="btn sm" data-a="editProd" data-id="${p.id}">✏️ تعديل</button><button class="btn sm ghost" data-a="togProd" data-id="${p.id}">${p.active?"إخفاء":"إظهار"}</button><button class="btn sm no" data-a="delProd" data-id="${p.id}">🗑️ حذف (خلص)</button></div></div>`;
-function drawPrd(){$("pVup").classList.toggle("hidden",!(S.cloud&&S.preset));$("aPrd").innerHTML=APRD.length?APRD.map(prodAdm).join(""):`<p class="mut c">ما أكو موديلات بعد. أضيفي أول موديل من فوق ☝️</p>`}
+  <div class="pk">القياسات — اضغطي على القياس لتشغيله أو إطفائه (المطفي = خلص):</div><div class="chips l">${SZ.map(s=>`<button class="chip x ${has(s)?"on":"off"}" data-a="togSz" data-id="${p.id}" data-s="${s}">${s}</button>`).join("")}</div>
+  <div class="pk">الألوان — اضغطي على اللون إذا خلص:</div><div class="chips l">${(p.colors||[]).map((c,i)=>`<button class="chip x on" data-a="rmCl" data-id="${p.id}" data-i="${i}">${esc(c)} ✕</button>`).join("")}<button class="chip x" data-a="addClP" data-id="${p.id}">＋ لون</button></div>
+  <div class="acts"><button class="btn sm" data-a="editProd" data-id="${p.id}">✏️ تعديل</button><button class="btn sm ghost" data-a="togProd" data-id="${p.id}">${p.active?"إخفاء":"إظهار"}</button><button class="btn sm no" data-a="delProd" data-id="${p.id}">🗑️ حذف (خلص)</button></div></div>`};
+function drawSzForm(){$("pSzC").innerHTML=SZ.map(s=>`<button type="button" class="chip ${PSZ.has(s)?"on":""}" data-a="tglPSz" data-s="${s}">${s}<small>${wtxt(s)}</small></button>`).join("")}
+function drawClForm(){$("pClC").innerHTML=PCOL.map((c,i)=>`<button type="button" class="chip x on" data-a="rmPCl" data-i="${i}">${esc(c)} ✕</button>`).join("")||'<span class="mut">بدون ألوان (لون واحد)</span>';
+  $("pClQ").innerHTML=COLQ.filter(c=>!PCOL.includes(c)).map(c=>`<button type="button" class="chip x" data-a="addPCl" data-c="${c}">＋ ${c}</button>`).join("")}
+function drawPrd(){$("aPrd").innerHTML=APRD.length?APRD.map(prodAdm).join(""):`<p class="mut c">ما أكو موديلات بعد. أضيفي أول موديل من فوق ☝️</p>`}
 function drawPrev(){$("pPrev").innerHTML=PIMGS.map((u,i)=>`<span><img src="${u}" alt=""><b data-a="rmPimg" data-i="${i}">✕</b></span>`).join("")}
-function resetPForm(){PEDIT=null;PIMGS=[];["pT","pPr","pV","pSz","pCl","pFb","pDs"].forEach(i=>$(i).value="");$("pVs").textContent="";$("pFormT").textContent="➕ إضافة موديل";$("pSave").textContent="حفظ ونشر";$("pCancel").classList.add("hidden");drawPrev()}
+function resetPForm(){PEDIT=null;PIMGS=[];PSZ=new Set();PCOL=[];["pT","pPr","pV","pCl","pFb","pDs"].forEach(i=>$(i).value="");$("pVs").textContent="";$("pVprev").classList.add("hidden");$("clHelp").classList.add("hidden");$("pFormT").textContent="➕ إضافة موديل";$("pSave").textContent="حفظ ونشر";$("pCancel").classList.add("hidden");drawPrev();drawSzForm();drawClForm()}
+const thumb=u=>new Promise(res=>{if(!okImg(u))return res("");const im=new Image();im.onload=()=>{const k=120/Math.max(im.width,im.height),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.6))};im.onerror=()=>res("");im.src=u});
 const compress=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.7))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(f)});
 function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(()=>{o.frequency.value=1175},180);setTimeout(()=>{o.stop();a.close()},400)}catch{}}
 function flashTitle(m){const t0=document.title;let n=0;const iv=setInterval(()=>{document.title=n%2?t0:m;if(++n>10){clearInterval(iv);document.title=t0}},900)}
@@ -835,9 +874,10 @@ Object.assign(A,{
   async placeOrder(d,b){const c=cartCalc(),m={};$("cartBox").querySelectorAll("input[data-k]").forEach(i=>m[i.dataset.k]=i.value.trim());
     if(!c.live.length||c.live.length!==c.items.length)return toast("في عناصر بالسلة خلصت، احذفيها أول");
     if((m.o_name||"").length<2)return toast("اكتبي اسمج");if((m.o_addr||"").length<8)return toast("اكتبي العنوان بالتفصيل");
-    const o={uid:ME.uid,phone:P.phone,name:m.o_name.slice(0,30),items:c.live.map(i=>({pid:i.pid,title:i.title,size:i.size||"",color:i.color||"",qty:i.qty,price:i.price})),subtotal:c.sub,discount:c.ch?{key:c.ch.key,label:c.ch.label,amt:c.disc}:null,total:c.total,address:m.o_addr.slice(0,200),note:(m.o_note||"").slice(0,150),status:"new",ts:Date.now()};
     b.disabled=true;
-    try{await addDoc(collection(db,"orders"),o);DONE=o;CART=[];DK=null;saveCart();if(!P.name)setDoc(doc(db,"users",ME.uid),{name:o.name},{merge:true}).catch(()=>{});renderCart();scrollTo({top:0,behavior:"smooth"})}
+    try{const items=await Promise.all(c.live.map(async i=>({pid:i.pid,title:i.title,size:i.size||"",color:i.color||"",qty:i.qty,price:i.price,img:await thumb(i.img)})));
+      const o={uid:ME.uid,phone:P.phone,name:m.o_name.slice(0,30),items,subtotal:c.sub,discount:c.ch?{key:c.ch.key,label:c.ch.label,amt:c.disc}:null,total:c.total,address:m.o_addr.slice(0,200),note:(m.o_note||"").slice(0,150),status:"new",ts:Date.now()};
+      const ref=await addDoc(collection(db,"orders"),o);DONE={...o,id:ref.id};CART=[];DK=null;saveCart();if(!P.name)setDoc(doc(db,"users",ME.uid),{name:o.name},{merge:true}).catch(()=>{});renderCart();scrollTo({top:0,behavior:"smooth"})}
     catch(e){b.disabled=false;toast("تعذر إرسال الطلب، حاولي مرة ثانية")}},
   async cancelOrd(d){if(!confirm("إلغاء الطلب؟"))return;try{await setDoc(doc(db,"orders",d.id),{status:"cancelled"},{merge:true})}catch(e){toast("تعذر الإلغاء")}},
   cfClose(){$("cfM").classList.add("hidden")},
@@ -853,28 +893,41 @@ Object.assign(A,{
       await setDoc(doc(db,"orders",o.id),{status:"done",doneAt:Date.now(),...(n>0?{pointsDone:true}:{})},{merge:true})}catch(e){toast(e.message)}},
   async saveProd(){const title=$("pT").value.trim(),price=Math.round(+$("pPr").value),video=$("pV").value.trim();
     if(title.length<2)return toast("اكتبي اسم الموديل");if(!(price>0))return toast("اكتبي السعر");if(video&&!okUrl(video))return toast("رابط الفيديو لازم يبدأ بـ https://");
-    const p={title:title.slice(0,60),price,video,imgs:PIMGS,sizes:parseSizes($("pSz").value),colors:parseList($("pCl").value),fabric:$("pFb").value.trim(),desc:$("pDs").value.trim()};
+    if(!PSZ.size)return toast("اختاري قياس واحد على الأقل");
+    const p={title:title.slice(0,60),price,video,imgs:PIMGS,sizes:SZ.filter(s=>PSZ.has(s)).map(s=>({s})),colors:PCOL,fabric:$("pFb").value.trim(),desc:$("pDs").value.trim()};
     if(JSON.stringify(p).length>900000)return toast("الصور كبيرة، قلّلي عددها");
     try{if(PEDIT){await setDoc(doc(db,"products",PEDIT),p,{merge:true})}else await addDoc(collection(db,"products"),{...p,active:true,ts:Date.now()});
       toast(PEDIT?"تم حفظ التعديل ✅":"تم نشر الموديل ✅");resetPForm()}catch(e){toast(e.message)}},
-  editProd(d){const p=APRD.find(x=>x.id===d.id);if(!p)return;PEDIT=p.id;PIMGS=[...(p.imgs||[])];
-    $("pT").value=p.title;$("pPr").value=p.price;$("pV").value=p.video||"";$("pSz").value=(p.sizes||[]).map(z=>z.s+"|"+(z.w||"")).join("\n");$("pCl").value=(p.colors||[]).join("، ");$("pFb").value=p.fabric||"";$("pDs").value=p.desc||"";
-    $("pFormT").textContent="✏️ تعديل: "+p.title;$("pSave").textContent="حفظ التعديل";$("pCancel").classList.remove("hidden");drawPrev();scrollTo({top:0,behavior:"smooth"})},
+  editProd(d){const p=APRD.find(x=>x.id===d.id);if(!p)return;PEDIT=p.id;PIMGS=[...(p.imgs||[])];PSZ=new Set((p.sizes||[]).map(z=>z.s));PCOL=[...(p.colors||[])];
+    $("pT").value=p.title;$("pPr").value=p.price;$("pV").value=p.video||"";$("pFb").value=p.fabric||"";$("pDs").value=p.desc||"";$("pVprev").classList.add("hidden");
+    $("pFormT").textContent="✏️ تعديل: "+p.title;$("pSave").textContent="حفظ التعديل";$("pCancel").classList.remove("hidden");drawPrev();drawSzForm();drawClForm();scrollTo({top:0,behavior:"smooth"})},
   cancelProd(){resetPForm()},
   rmPimg(d){PIMGS.splice(+d.i,1);drawPrev()},
+  tglPSz(d){PSZ.has(d.s)?PSZ.delete(d.s):PSZ.add(d.s);drawSzForm()},
+  allSz(){PSZ=new Set(SZ);drawSzForm()},
+  addCl(){const c=$("pCl").value.trim();if(!c)return;if(!PCOL.includes(c))PCOL.push(c);$("pCl").value="";drawClForm()},
+  addPCl(d){if(!PCOL.includes(d.c))PCOL.push(d.c);drawClForm()},
+  rmPCl(d){PCOL.splice(+d.i,1);drawClForm()},
+  goSet(){goTab("tSet");setTimeout(()=>$("sCl").scrollIntoView({block:"center",behavior:"smooth"}),80)},
   async togProd(d){const p=APRD.find(x=>x.id===d.id);if(p)try{await setDoc(doc(db,"products",p.id),{active:!p.active},{merge:true})}catch(e){toast(e.message)}},
   async delProd(d){const p=APRD.find(x=>x.id===d.id);if(!p||!confirm("حذف «"+p.title+"» نهائياً؟ (ما يطلع للزبونات)"))return;try{await deleteDoc(doc(db,"products",p.id));toast("تم الحذف")}catch(e){toast(e.message)}},
-  async rmSz(d){const p=APRD.find(x=>x.id===d.id);if(!p)return;const a=[...p.sizes];const z=a.splice(+d.i,1)[0];
-    if(!confirm("القياس "+z.s+" خلص؟ راح يختفي من عند الزبونات."))return;
-    try{await setDoc(doc(db,"products",p.id),{sizes:a,...(!a.length?{active:false}:{})},{merge:true});toast(a.length?"تم ✅":"خلصت كل القياسات — تم إخفاء الموديل")}catch(e){toast(e.message)}},
+  async togSz(d){const p=APRD.find(x=>x.id===d.id);if(!p)return;const has=(p.sizes||[]).some(z=>z.s===d.s);
+    const a=has?p.sizes.filter(z=>z.s!==d.s):SZ.filter(s=>s===d.s||(p.sizes||[]).some(z=>z.s===s)).map(s=>({s}));
+    try{await setDoc(doc(db,"products",p.id),{sizes:a,...(!a.length?{active:false}:{})},{merge:true});if(!a.length)toast("خلصت كل القياسات — تم إخفاء الموديل")}catch(e){toast(e.message)}},
+  async addClP(d){const p=APRD.find(x=>x.id===d.id);if(!p)return;const c=(prompt("اللون الجديد؟")||"").trim().slice(0,20);if(!c||(p.colors||[]).includes(c))return;
+    try{await setDoc(doc(db,"products",p.id),{colors:[...(p.colors||[]),c]},{merge:true})}catch(e){toast(e.message)}},
   async rmCl(d){const p=APRD.find(x=>x.id===d.id);if(!p)return;const a=[...p.colors];const z=a.splice(+d.i,1)[0];
     if(!confirm("اللون "+z+" خلص؟ راح يختفي من عند الزبونات."))return;
-    try{await setDoc(doc(db,"products",p.id),{colors:a,...(!a.length?{active:false}:{})},{merge:true});toast(a.length?"تم ✅":"خلصت كل الألوان — تم إخفاء الموديل")}catch(e){toast(e.message)}}
+    try{await setDoc(doc(db,"products",p.id),{colors:a},{merge:true});toast("تم ✅")}catch(e){toast(e.message)}}
 });
 $("pImgs").onchange=async e=>{for(const f of[...e.target.files]){if(PIMGS.length>=3){toast("الحد الأقصى 3 صور");break}try{PIMGS.push(await compress(f))}catch{toast("تعذر قراءة الصورة")}}e.target.value="";drawPrev()};
-$("pVf").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!S.cloud||!S.preset)return toast("فعّلي Cloudinary من الإعدادات");if(f.size>100*1048576)return toast("حجم الفيديو أكبر من 100MB");
-  const st=$("pVs");st.textContent="⏳ جاري رفع الفيديو… لا تسكرين الصفحة";const fd=new FormData();fd.append("file",f);fd.append("upload_preset",S.preset);
-  try{const r=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(S.cloud)+"/video/upload",{method:"POST",body:fd}),j=await r.json();if(!r.ok||!j.secure_url)throw new Error((j.error&&j.error.message)||"فشل الرفع");$("pV").value=j.secure_url;st.textContent="✅ تم رفع الفيديو"}catch(err){st.textContent="❌ "+err.message}e.target.value=""};
+$("pVf").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!S.cloud||!S.preset){$("clHelp").classList.remove("hidden");e.target.value="";return}
+  if(f.size>100*1048576){e.target.value="";return toast("حجم الفيديو أكبر من 100MB")}
+  const st=$("pVs");$("clHelp").classList.add("hidden");st.textContent="⏳ جاري رفع الفيديو… لا تسكرين الصفحة";const fd=new FormData();fd.append("file",f);fd.append("upload_preset",S.preset);
+  try{const r=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(S.cloud)+"/video/upload",{method:"POST",body:fd}),j=await r.json();if(!r.ok||!j.secure_url)throw new Error((j.error&&j.error.message)||"فشل الرفع");$("pV").value=j.secure_url;st.textContent="✅ تم رفع الفيديو";$("pVprev").src=j.secure_url;$("pVprev").classList.remove("hidden")}catch(err){st.textContent="❌ "+err.message}e.target.value=""};
+$("wq").oninput=()=>renderShop();
+$("pCl").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();A.addCl()}});
+resetPForm();
 {const c=(new URLSearchParams(location.search).get("c")||"").trim().match(/^([A-Za-z0-9]{10,40})\.([a-f0-9]{16,40})$/);if(c){REFC={id:c[1],t:c[2]};history.replaceState(null,"",location.pathname)}}
 
 ["ph"].forEach(i=>$(i).addEventListener("keydown",e=>{if(e.key==="Enter")A.login()}));$("apw").addEventListener("keydown",e=>{if(e.key==="Enter")A.admLogin()});
