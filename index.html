@@ -1082,7 +1082,7 @@ const STORAGE_KEY = 'setr_erp_state_v1';
    أول مرة ينقل الموقع بياناتك من main إلى main2 تلقائياً */
 const FIRESTORE_DOC = 'erp_state/main2';
 const LEGACY_FIRESTORE_DOC = 'erp_state/main';
-const BUILD_ID='b20261222b'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
+const BUILD_ID='b20261224c'; const CLIENT_VERSION = 'v8'; const CLIENT_NUM = 8;
 const DEVICE_ID = (()=>{ try{ let d = localStorage.getItem('str_device'); if(!d){ d = Math.random().toString(36).slice(2,7); localStorage.setItem('str_device', d); } return d; }catch(e){ return 'dev'; } })();
 let lastSeenRev = null;
 const hasCloudStorage = (typeof window.storage !== 'undefined' && window.storage !== null);
@@ -5151,7 +5151,7 @@ function renderPartnership(){
   ${ptRetAlertHtml(D)}
   <div id="ptOrders">${ptOrdersRetHtml(D,PD)}</div>
   ${(()=>{const T=empsTotal(); return `<div class="section-title"><span class="ic">👥</span> موظفو الصفحة — مستحقاتهم <button class="btn sm" style="margin-inline-start:auto" onclick="currentDetail='emps';render();window.scrollTo(0,0)">إدارة الموظفين ←</button></div>
-  <div class="grid stats">${T.list.length?T.list.map(S=>`<div class="pcard" onclick="currentDetail='emp:${S.E.id}';render();window.scrollTo(0,0)"><div class="pn"><span>👤 ${esc(S.E.name)}</span><span class="pill retail">${money(S.rate)} للقطعة</span></div><div class="big ${S.remaining>0?'neg':'pos'}">${money(S.remaining)}</div><div style="font-size:12px;color:var(--text-faint);margin-bottom:6px;">المتبقي له</div><div class="pr"><span>قطع هذا الشهر</span><b>${S.mPieces}</b></div><div class="pr"><span>مستحق هذا الشهر</span><b>${money(S.mDue)}</b></div></div>`).join(''):`<div class="pcard" onclick="openEmpEditModal()"><div class="pn"><span>👤 إضافة موظف</span></div><div class="desc" style="margin-top:10px;color:var(--text-faint)">ما اكو موظفين. اضغط لإضافة موظف يستحق أجرة على قطع المفرد.</div></div>`}</div>`;})()}
+  <div class="grid stats">${T.list.length?T.list.map(S=>{ const W=empWeek(S.E); return `<div class="pcard" onclick="currentDetail='emp:${S.E.id}';render();window.scrollTo(0,0)"><div class="pn"><span>👤 ${esc(S.E.name)}</span><span class="pill retail">${money(S.rate)} للقطعة</span></div><div class="big ${W.due>0?'neg':'pos'}">${money(W.due)}</div><div style="font-size:12px;color:var(--text-faint);margin-bottom:6px;">المتبقي له هذا الأسبوع</div><div class="pr"><span>قطع الأسبوع الواصلة</span><b>${W.pieces}</b></div><div class="pr"><span>راجع منها</span><b>${W.ret}</b></div></div>`; }).join(''):`<div class="pcard" onclick="openEmpEditModal()"><div class="pn"><span>👤 إضافة موظف</span></div><div class="desc" style="margin-top:10px;color:var(--text-faint)">ما اكو موظفين. اضغط لإضافة موظف يستحق أجرة على قطع المفرد.</div></div>`}</div>`;})()}
 
 
 `}
@@ -5711,14 +5711,15 @@ function ptTopStats(D,PD){
   const P=PS(), db=(c,p,up)=>PD?deltaBadge(c,p,up):'', T=empsTotal();
   const k=(cls,ic,l,v,sub,d,click,vc)=>`<div class="ptk ${cls}" ${click?`onclick="${click}"`:''}><div class="ptk-h"><span>${l}</span><i>${ic}</i></div><b class="ptk-v ${vc||''}">${v}</b><div class="ptk-s">${sub}</div>${d?`<div class="ptk-d">${d}</div>`:''}</div>`;
   const mg=D.revenue>0?Math.round(D.profit/D.revenue*1000)/10:0;
-  const eC=T.list.length?k('','👤','مستحقات الموظفين',money(T.mDue),`${T.mPieces} قطعة مفرد · مسدد ${money(T.paid)} · متبقي ${money(T.remaining)}`,'',"currentDetail='emps';render();window.scrollTo(0,0)"):'';
+  const WK=T.list.map(S=>empWeek(S.E)), wDue=WK.reduce((a,w)=>a+w.due,0), wOrd=WK.reduce((a,w)=>a+w.pieces,0);
+  const eC=T.list.length?k('','👤','مستحقات الموظفين',money(wDue),`${wOrd} قطعة هذا الأسبوع`,'',"currentDetail='emps';render();window.scrollTo(0,0)"):'';
   const per=partMonth==='ALL'?'كل الفترات':monthLabelAr(partMonth);
   const hero=axHero({title:'صافي الأرباح للتوزيع · '+per,btn:partMonth==='ALL'?'':`<button type="button" onclick="printPartnerStatement('${partMonth}')">📄 كشف</button>`,big:`<span class="${D.net<0?'neg':''}">${money(D.net)}</span>`,sub:'بعد الإعلانات'+((P.empDeduct&&D.wage)?' وأجور الموظفين':'')+' · على '+P.partners.length+' شركاء '+db(D.net,PD&&PD.net,true),parts:[
     {n:'وارد الصفحة',v:money(D.revenue),s:D.ordersN+' طلب · '+D.pieces+' قطعة',click:"navigate('sales')"},
     {n:'الطلبات الواصلة',v:D.ordersN,s:'من '+D.ordersAll+' كلي'+(D.retOrders?' · '+D.retOrders+' راجع':' · بدون رواجع'),click:"ordFilter='ok';navigate('sales')"},
     {n:'الأرباح قبل الإعلانات',v:money(D.profit),s:'هامش '+mg+'%',click:"homeTab='rep';render();window.scrollTo(0,0)"},
     {n:'استقطاعات الإعلانات',v:money(D.ads),s:D.profit>0?Math.round(D.ads/D.profit*100)+'% من الأرباح':'—',click:"openPartnerDetail('ads')"},
-    {n:'مستحقات الموظفين',v:money(T.mDue),s:T.list.length?(T.mPieces+' قطعة · متبقي '+money(T.remaining)):'أضف موظف',click:"currentDetail='emps';render();window.scrollTo(0,0)"}]});
+    {n:'مستحقات الموظفين',v:money(wDue),s:T.list.length?(wOrd+' قطعة هذا الأسبوع'):'أضف موظف',click:"currentDetail='emps';render();window.scrollTo(0,0)"}]});
   return hero;
 }
 function adCamps(){ const P=PS(); if(!Array.isArray(P.campaigns)) P.campaigns=[]; return P.campaigns; }
@@ -5957,12 +5958,13 @@ function empWeek(E){
   const rs=(state.returns||[]).filter(r=>(r.channel||'shop')==='page' && r.customerType!=='wholesale' && !skip.has(r.saleId) && (!E.from||(r.saleDate||r.date)>=E.from));
   const ret=rs.filter(r=>inP(r.saleDate||r.date,'')).reduce((a,r)=>a+num(r.qty),0);
   const prevRet=rs.filter(r=>inP(r.date,r.createdAt) && !inP(r.saleDate||r.date,'')).reduce((a,r)=>a+num(r.qty),0);
-  const net=pieces-prevRet;
-  return {E,start,today,last,wks,rate,ls,pieces,ret,prevRet,net,due:net*rate};
+  const net=pieces-prevRet, uq=a=>new Set(a).size;
+  const ordN=uq(ls.map(x=>x.orderId||x.id)), retOrd=uq(rs.filter(r=>inP(r.saleDate||r.date,'')).map(r=>r.orderId||r.saleId));
+  return {E,start,today,last,wks,rate,ls,pieces,ret,prevRet,net,ordN,retOrd,due:net*rate};
 }
 function openEmpWeekPay(eid){
   const W=empWeek(eid); if(!W) return; const E=W.E;
-  openModal({title:'💵 دفع — '+E.name,bodyHtml:`<div class="rule-box" style="margin-bottom:12px;">من <b>${esc(W.start)}</b> إلى <b>${esc(W.today)}</b><br>قطع واصلة: <b>${W.pieces}</b>${W.prevRet?` · راجع من أسابيع سابقة: <b class="neg">−${W.prevRet}</b>`:''} × ${money(W.rate)} = <b>${money(W.due)}</b></div>
+  openModal({title:'💵 دفع — '+E.name,bodyHtml:`<div class="rule-box" style="margin-bottom:12px;">من <b>${esc(W.start)}</b> إلى <b>${esc(W.today)}</b><br>قطع واصلة: <b>${W.pieces}</b>${W.prevRet?` · راجع من أسابيع سابقة: <b class="neg">−${W.prevRet} قطعة</b>`:''}<br>${W.net} قطعة × ${money(W.rate)} = <b>${money(W.due)}</b></div>
     <div class="form-row"><label>المبلغ اللي تدفعه</label><input type="number" id="f_amount" value="${Math.max(0,W.due)}"></div>
     <div class="form-row"><label>ملاحظات (اختياري)</label><input type="text" id="f_notes" value=""></div>
     <div class="hint">بعد الدفع تتصفر الأرقام ويبدي أسبوع جديد، والأسبوع هذا يبقى بسجل «الأسابيع السابقة».</div>`,
@@ -5970,7 +5972,7 @@ function openEmpWeekPay(eid){
     const amount=num(document.getElementById('f_amount').value); if(amount<0) return toast('المبلغ غير صحيح');
     const W2=empWeek(eid), today=todayISO(), id=uid(), note=document.getElementById('f_notes').value.trim();
     E.weeks=E.weeks||[]; E.pays=E.pays||[];
-    E.weeks.push({id,from:W2.start,to:today,cut:new Date().toISOString(),pieces:W2.pieces,ret:W2.ret,prevRet:W2.prevRet,rate:W2.rate,due:W2.due,paid:amount,note});
+    E.weeks.push({id,from:W2.start,to:today,cut:new Date().toISOString(),pieces:W2.pieces,orders:W2.ordN,ret:W2.ret,retOrd:W2.retOrd,prevRet:W2.prevRet,rate:W2.rate,due:W2.due,paid:amount,note});
     E.pays.push({id:uid(),amount,date:today,note:'أسبوع '+W2.start+' ← '+today+(note?' · '+note:''),wk:id});
     saveState(); closeModal(); render(); toast('✅ تم الدفع وبدأ أسبوع جديد');
   }});
@@ -5984,10 +5986,10 @@ function undoEmpWeek(eid){
 }
 function renderEmployeesPage(){
   const list=PS().emps.map(e=>empWeek(e)), tot=list.reduce((a,w)=>a+w.due,0), pcs=list.reduce((a,w)=>a+w.pieces,0);
-  const hero=axHero({title:'مستحقات الموظفين · هذا الأسبوع',btn:'<button type="button" onclick="openEmpEditModal()">+ موظف</button>',big:money(tot),sub:`${list.length} موظف · ${pcs} قطعة واصلة (مفرد)`,parts:list.map(W=>({n:esc(W.E.name),v:money(W.due)}))});
+  const hero=axHero({title:'مستحقات الموظفين · هذا الأسبوع',btn:'<button type="button" onclick="openEmpEditModal()">+ موظف</button>',big:money(tot),sub:`${list.length} موظف · ${list.reduce((a,w)=>a+w.pieces,0)} قطعة واصلة هذا الأسبوع`,parts:list.map(W=>({n:esc(W.E.name),v:money(W.due)}))});
   const card=W=>{ const E=W.E; return `<div class="ax-c" style="cursor:pointer" onclick="currentDetail='emp:${E.id}';render();window.scrollTo(0,0)">
     <div class="ax-c-top"><div class="ax-id">${axAv(E.name)}<div><b>${esc(E.name)}</b><small>${money(W.rate)} للقطعة</small></div></div></div>
-    <div class="ax-st" style="cursor:default"><div><small>واصلة</small><b>${W.pieces}</b></div><div><small>راجع منها</small><b class="${W.ret?'neg':''}">${W.ret}</b></div><div><small>استحقاقه</small><b>${money(W.due)}</b></div></div>
+    <div class="ax-st" style="cursor:default"><div><small>قطع واصلة</small><b>${W.pieces}</b></div><div><small>راجع منها</small><b class="${W.ret?'neg':''}">${W.ret}</b></div><div><small>متبقي له</small><b>${money(W.due)}</b></div></div>
     <div class="ax-c-foot" onclick="event.stopPropagation()"><div><span class="ax-roas">آخر دفع</span><b>${W.last?esc(W.last.to):'—'}</b></div><div><button type="button" class="ax-add" onclick="openEmpWeekPay('${E.id}')">💵 دفع</button><button type="button" class="ax-ic" title="تعديل" onclick="openEmpEditModal('${E.id}')">✏️</button></div></div></div>`; };
   return `<div class="page-head"><div><h1>موظفو الصفحة</h1><div class="desc">الحساب أسبوعي (جمعة ← خميس) على قطع المفرد الواصلة. حساب منفصل، ما يُخصم من أرباح الشركاء.</div></div><div class="btn-row"><button class="btn" onclick="currentDetail=null;render();">← رجوع</button></div></div>
   ${hero}
@@ -5997,15 +5999,15 @@ function renderEmployeesPage(){
 function renderEmployeeDetail(id){
   const W=empWeek(id); if(!W){ currentDetail='emps'; return renderEmployeesPage(); }
   const E=W.E, S=empStats(E), dl=d=>{ try{ return new Date(d+'T12:00:00').toLocaleDateString('ar-IQ',{weekday:'short',day:'numeric',month:'short'}); }catch(_){ return d; } };
-  const hero=axHero({title:'هذا الأسبوع · من '+dl(W.start)+' إلى اليوم',btn:`<button type="button" onclick="openEmpWeekPay('${E.id}')">💵 دفع</button>`,big:money(W.due),sub:W.pieces+' قطعة واصلة × '+money(W.rate),
-    parts:[{n:'✓ واصلة',v:String(W.pieces)+' قطعة'},{n:'↩ راجع منها',v:String(W.ret)+' قطعة',s:W.ret?'مخصومة تلقائياً':''},...(W.prevRet?[{n:'راجع من أسبوع سابق',v:'−'+W.prevRet+' قطعة',s:money(W.prevRet*W.rate)}]:[]),{n:'استحقاقه',v:money(W.due)}]});
+  const hero=axHero({title:'هذا الأسبوع · من '+dl(W.start)+' إلى اليوم',btn:`<button type="button" onclick="openEmpWeekPay('${E.id}')">💵 دفع</button>`,big:money(W.due),sub:'متبقي له · '+W.net+' قطعة × '+money(W.rate),
+    parts:[{n:'✓ قطع واصلة',v:W.pieces+' قطعة',s:W.pieces+' × '+money(W.rate)},{n:'↩ راجع منها',v:W.ret+' قطعة',s:W.ret?'مخصومة تلقائياً':''},...(W.prevRet?[{n:'راجع من أسبوع سابق',v:'−'+W.prevRet+' قطعة',s:money(W.prevRet*W.rate)}]:[]),{n:'متبقي له',v:money(W.due)}]});
   const wk=W.wks.slice().reverse();
   const pays=(E.pays||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="page-head"><div><h1>${esc(E.name)} <span class="pill wholesale">${money(W.rate)} للقطعة</span></h1><div class="desc">يستحق أجرة على قطع المفرد الواصلة فقط (الجملة ما تنحسب). الحساب أسبوعي من الجمعة للخميس.</div></div><button class="btn" onclick="currentDetail='emps';render();">← رجوع</button></div>
   ${hero}
   <div class="ax-h" style="margin-top:22px"><h2>🗓 الأسابيع السابقة</h2></div>
   ${wk.length?`<div class="ax-day"><div class="ax-day-l">${wk.map((w,i)=>`<div class="ax-r"><div class="ax-r-n"><b>${esc(dl(w.from))} ← ${esc(dl(w.to))}</b><small>${w.pieces} قطعة${w.ret?' · راجع '+w.ret:''}${w.prevRet?' · −'+w.prevRet+' من أسبوع سابق':''} · المستحق ${money(w.due)}${w.note?' · '+esc(w.note):''}</small></div><b class="ax-r-a">${money(w.paid)}</b><div class="ax-r-b">${i===0?`<button type="button" title="تراجع عن الدفع" onclick="undoEmpWeek('${E.id}')">↩</button>`:''}</div></div>`).join('')}</div></div>`:'<div class="ax-empty">ما اكو أسابيع مدفوعة بعد. أول ما تضغط «دفع» ينحفظ الأسبوع هنا.</div>'}
-  <details class="pt-sec" style="margin-top:18px"><summary>📦 قطع هذا الأسبوع (${W.ls.length})</summary>
+  <details class="pt-sec" style="margin-top:18px"><summary>📦 طلبات هذا الأسبوع (${W.pieces} قطعة)</summary>
   <div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الموديل</th><th>الزبون</th><th>القطع</th></tr></thead><tbody>${W.ls.length?W.ls.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td class="muted">${esc(x.date)}</td><td>${esc(saleProductLabel(x))}</td><td>${esc(x.customerName||'—')}</td><td class="num">${num(x.quantity)}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="4">ما اكو قطع بعد</td></tr>'}</tbody></table></div></details>
   <details class="pt-sec" style="margin-top:10px"><summary>🗄 السجل القديم (أشهر وتسديدات سابقة)</summary>
   <div class="table-wrap"><table><thead><tr><th>الشهر</th><th>القطع</th><th>المستحق</th><th>المسدد</th></tr></thead><tbody>${S.months.length?S.months.map(x=>`<tr><td><b>${monthLabelAr(x.m)}</b></td><td class="num">${x.pieces}</td><td class="num">${money(x.due)}</td><td class="num pos">${money(x.paid)}</td></tr>`).join(''):'<tr class="empty-row"><td colspan="4">لا شي</td></tr>'}</tbody></table></div>
